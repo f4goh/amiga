@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Émulateur Amiga SAE v2 (HTML/JS/CSS)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">AMIGA</span>
+      <div>
+        <div class="brand-title">Émulateur Amiga SAE v2 (Standalone HTML/JS/CSS)</div>
+        <div class="brand-sub">68000/020/030 · OCS/ECS/AGA · Paula Audio · CIA 8520 · Disque Dur IDE · Manette USB</div>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <button type="button" id="btnStartStop" class="success">Démarrer</button>
+      <button type="button" id="btnReset" class="danger" disabled>Reset</button>
+      <button type="button" id="btnPause" disabled>Pause</button>
+      <button type="button" id="btnFullscreen" disabled>Plein écran</button>
+      <button type="button" id="btnConfig" class="primary">Config complète</button>
+      <button type="button" id="btnCapture">Capture .PNG</button>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <section class="screen-column">
+      <div class="monitor-bezel" id="monitorBezel">
+        <canvas id="amigaScreen" width="720" height="568"></canvas>
+        <div class="scanlines" id="scanlinesOverlay"></div>
+      </div>
+      <div class="status-bar">
+        <div class="led-group">
+          <span class="led" id="ledPower">PWR</span>
+          <span class="led" id="ledHd">HD</span>
+          <span class="led" id="ledDf0">DF0: --</span>
+          <span class="led" id="ledDf1">DF1: --</span>
+          <span class="led" id="ledFps">0.0 FPS</span>
+          <span class="led" id="ledCpu">CPU 0%</span>
+        </div>
+        <span>Glisser-déposer .ADF / .HDF / .ROM sur l'écran</span>
+      </div>
+    </section>
+
+    <aside class="controls-column">
+      <div class="panel">
+        <h3>Machine, Vidéo &amp; Audio</h3>
+        <div class="row-field">
+          <label for="quickModel">Modèle Amiga</label>
+          <select id="quickModel">
+            <option value="1">Amiga 500 (OCS, 512K+512K)</option>
+            <option value="2">Amiga 500+ (ECS, 1M Chip)</option>
+            <option value="3">Amiga 600 (ECS + IDE)</option>
+            <option value="4">Amiga 1000 (OCS)</option>
+            <option value="5">Amiga 1200 (AGA + 68020 + IDE)</option>
+            <option value="6">Amiga 2000 (OCS/ECS)</option>
+            <option value="7">Amiga 3000 (ECS + 68030)</option>
+            <option value="8">Amiga 4000 (AGA + 68030 + IDE)</option>
+          </select>
+        </div>
+        <div class="row-field">
+          <label><input type="checkbox" id="scanlinesToggle" /> Scanlines CRT</label>
+          <label><input type="checkbox" id="muteAudio" /> Audio Muet</label>
+        </div>
+        <div class="row-field">
+          <label for="quickAudioFreq">Fréquence Audio</label>
+          <select id="quickAudioFreq">
+            <option value="11025">11025 Hz (Ultra rapide)</option>
+            <option value="12000">12000 Hz (Très rapide)</option>
+            <option value="22050" selected>22050 Hz (Rapide)</option>
+            <option value="44100">44100 Hz</option>
+            <option value="48000">48000 Hz</option>
+            <option value="0">Auto (Natif)</option>
+          </select>
+        </div>
+        <div class="row-field">
+          <label for="audioVolume">Volume Paula (<span id="audioVolumeVal">70%</span>)</label>
+          <input type="range" id="audioVolume" min="0" max="100" value="70" />
+        </div>
+        <div class="row-field">
+          <label><input type="checkbox" id="frameskipToggle" /> Frameskip (1 image / 2)</label>
+          <label><input type="checkbox" id="autoStartOnLoad" checked /> Auto-démarrer</label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Jeux &amp; Démos (Catalogues)</h3>
+        <div class="row-field">
+          <label for="gamePresetSelect">Jeux</label>
+          <select id="gamePresetSelect" style="flex:1;">
+            <option value="">-- Choisir un jeu (jeux/) --</option>
+          </select>
+          <button type="button" id="btnLoadGame" class="primary">Charger</button>
+        </div>
+        <div class="row-field">
+          <label for="demoPresetSelect">Démos</label>
+          <select id="demoPresetSelect" style="flex:1;">
+            <option value="">-- Choisir une démo (demos/) --</option>
+          </select>
+          <button type="button" id="btnLoadDemo" class="primary">Charger</button>
+        </div>
+        <div class="hint">Sélectionnez un titre pour l'insérer dans <code>DF0:</code> et démarrer l'Amiga.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Disquettes (.ADF / .ADZ / .DMS / .IPF)</h3>
+        <div class="row-field">
+          <label><input type="checkbox" id="floppyTurboToggle" checked /> Lecture disquette Turbo (rapide)</label>
+        </div>
+        <div class="file-status empty" id="df0Status">DF0: Vide</div>
+        <div class="row-field">
+          <label for="df0Input">DF0:</label>
+          <input type="file" id="df0Input" accept=".adf,.adz,.dms,.ipf,.ADF,.ADZ,.DMS,.IPF" />
+        </div>
+        <div class="btn-group" style="margin-bottom:10px;">
+          <button type="button" id="btnEjectDf0">Éjecter DF0:</button>
+          <button type="button" id="btnSaveDf0" class="primary" disabled>Sauver .ADF DF0:</button>
+        </div>
+
+        <div class="file-status empty" id="df1Status">DF1: Vide</div>
+        <div class="row-field">
+          <label for="df1Input">DF1:</label>
+          <input type="file" id="df1Input" accept=".adf,.adz,.dms,.ipf,.ADF,.ADZ,.DMS,.IPF" />
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btnEjectDf1">Éjecter DF1:</button>
+          <button type="button" id="btnSaveDf1" class="primary" disabled>Sauver .ADF DF1:</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Disque Dur (.HDF)</h3>
+        <div class="file-status empty" id="hd0Status">Aucun disque dur (.HDF) chargé</div>
+        <div class="row-field">
+          <label for="hdfInput">Fichier HD:</label>
+          <input type="file" id="hdfInput" accept=".hdf,.HDF,.img,.vhd" />
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btnBootHd" class="success" disabled>Démarrer sur HD</button>
+          <button type="button" id="btnEjectHd">Éjecter HD</button>
+          <button type="button" id="btnHdConfig">Géométrie</button>
+        </div>
+        <div class="hint">Active automatiquement le contrôleur IDE si nécessaire pour booter sur le disque dur.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Manette USB (Gamepad API)</h3>
+        <div class="gamepad-badge" id="gamepadStatus">Aucune manette USB détectée</div>
+        <div class="row-field">
+          <label><input type="checkbox" id="gamepadEnabled" checked /> Activer</label>
+          <select id="gamepadPort">
+            <option value="1" selected>Port 2 (Joystick)</option>
+            <option value="0">Port 1 (Souris/Joy)</option>
+          </select>
+          <select id="gamepadPreset">
+            <option value="std">Std (A=Fire1)</option>
+            <option value="alt">Alt (B=Fire1)</option>
+            <option value="retro">Retro (X=Fire1)</option>
+          </select>
+          <button type="button" id="btnResetGamepad">Défaut</button>
+        </div>
+        <div id="gamepadMapGrid" class="gamepad-grid"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal Configuration complète SAE -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2>Configuration Complète Amiga (SAE)</h2>
+        <button type="button" id="btnCfgCloseX">✕</button>
+      </div>
+      <div class="modal-body">
+        <nav class="cfg-sidebar">
+          <button type="button" class="cfg-tab active" data-tab="model">Modèle</button>
+          <button type="button" class="cfg-tab" data-tab="cpu">CPU</button>
+          <button type="button" class="cfg-tab" data-tab="chipset">Chipset</button>
+          <button type="button" class="cfg-tab" data-tab="ram">RAM</button>
+          <button type="button" class="cfg-tab" data-tab="rom">ROM / Kickstart</button>
+          <button type="button" class="cfg-tab" data-tab="floppy">Disquettes</button>
+          <button type="button" class="cfg-tab" data-tab="mount">Disque Dur (Mount)</button>
+          <button type="button" class="cfg-tab" data-tab="video">Vidéo</button>
+          <button type="button" class="cfg-tab" data-tab="audio">Audio</button>
+          <button type="button" class="cfg-tab" data-tab="ports">Ports</button>
+        </nav>
+
+        <div class="cfg-content">
+          <!-- Modèle -->
+          <div class="cfg-page active" id="cfg_page_model">
+            <h4>Modèles prédéfinis Amiga</h4>
+            <table class="cfg-table">
+              <thead>
+                <tr><th></th><th>Modèle</th><th>CPU</th><th>Chipset</th><th>RAM</th><th>Années</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><input type="radio" name="cfg_model" value="A500" checked /></td><td>Amiga 500</td><td>68000 @ 7 MHz</td><td>OCS</td><td>512K Chip + 512K Slow</td><td>1987-1991</td></tr>
+                <tr><td><input type="radio" name="cfg_model" value="A500P" /></td><td>Amiga 500+</td><td>68000 @ 7 MHz</td><td>ECS</td><td>1M Chip</td><td>1991-1992</td></tr>
+                <tr><td><input type="radio" name="cfg_model" value="A600" /></td><td>Amiga 600</td><td>68000 @ 7 MHz</td><td>ECS + IDE</td><td>1M Chip</td><td>1992-1993</td></tr>
+                <tr><td><input type="radio" name="cfg_model" value="A1000" /></td><td>Amiga 1000</td><td>68000 @ 7 MHz</td><td>OCS</td><td>512K Chip</td><td>1985-1987</td></tr>
+                <tr><td><input type="radio" name="cfg_model" value="A1200" /></td><td>Amiga 1200</td><td>68020 @ 14 MHz</td><td>AGA + IDE</td><td>2M Chip</td><td>1992-1996</td></tr>
+                <tr><td><input type="radio" name="cfg_model" value="A2000" /></td><td>Amiga 2000</td><td>68000 @ 7 MHz</td><td>OCS / ECS</td><td>512K Chip + 512K Slow</td><td>1987-1991</td></tr>
+                <tr><td><input type="radio" name="cfg_model" value="A3000" /></td><td>Amiga 3000</td><td>68030 @ 25 MHz</td><td>ECS</td><td>2M Chip + 4M Fast</td><td>1990-1992</td></tr>
+                <tr><td><input type="radio" name="cfg_model" value="A4000" /></td><td>Amiga 4000</td><td>68030 @ 25 MHz</td><td>AGA + IDE</td><td>2M Chip + 8M Fast</td><td>1992-1996</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- CPU -->
+          <div class="cfg-page" id="cfg_page_cpu">
+            <h4>Processeur (Motorola 68k)</h4>
+            <div class="cfg-grid">
+              <label>Modèle CPU</label>
+              <div>
+                <label><input type="radio" name="cfg_cpu_model" value="68000" /> 68000</label>
+                <label><input type="radio" name="cfg_cpu_model" value="68010" /> 68010</label>
+                <label><input type="radio" name="cfg_cpu_model" value="68020" /> 68020</label>
+                <label><input type="radio" name="cfg_cpu_model" value="68030" /> 68030</label>
+              </div>
+              <label>Vitesse</label>
+              <div>
+                <label><input type="radio" name="cfg_cpu_speed" value="0" /> Originale (A500/A1200)</label><br />
+                <label><input type="radio" name="cfg_cpu_speed" value="-1" /> Maximum possible</label><br />
+                <label><input type="radio" name="cfg_cpu_speed" value="1" /> Personnalisée (%) :</label>
+                <input type="number" id="cfg_cpu_speed_perc" min="1" max="500" value="100" style="width:70px;" />
+              </div>
+              <label>Méthode d'émulation</label>
+              <div>
+                <label><input type="radio" name="cfg_cpu_method" value="0" /> Rapide (Prefetch)</label>
+                <label><input type="radio" name="cfg_cpu_method" value="1" /> Compatible</label>
+                <label><input type="radio" name="cfg_cpu_method" value="2" /> Cycle-Exact</label>
+              </div>
+              <label>Options CPU</label>
+              <div>
+                <label><input type="checkbox" id="cfg_cpu_24bit" /> Adressage 24-bit</label><br />
+                <label><input type="radio" name="cfg_fpu_model" value="0" /> Pas de FPU</label>
+                <label><input type="radio" name="cfg_fpu_model" value="1" /> FPU 68881/68882</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chipset -->
+          <div class="cfg-page" id="cfg_page_chipset">
+            <h4>Chipset Amiga</h4>
+            <div class="cfg-grid">
+              <label>Génération</label>
+              <div>
+                <label><input type="radio" name="cfg_chipset_mask" value="0" /> OCS</label>
+                <label><input type="radio" name="cfg_chipset_mask" value="1" /> ECS Agnus</label>
+                <label><input type="radio" name="cfg_chipset_mask" value="2" /> ECS Denise</label>
+                <label><input type="radio" name="cfg_chipset_mask" value="3" /> Full ECS</label>
+                <label><input type="radio" name="cfg_chipset_mask" value="7" /> AGA</label>
+              </div>
+              <label>Collisions</label>
+              <div>
+                <label><input type="radio" name="cfg_chipset_col" value="0" /> Aucune</label>
+                <label><input type="radio" name="cfg_chipset_col" value="1" /> Sprites</label>
+                <label><input type="radio" name="cfg_chipset_col" value="2" /> Sprites &amp; Playfield</label>
+                <label><input type="radio" name="cfg_chipset_col" value="3" /> Complètes</label>
+              </div>
+              <label>Blitter</label>
+              <div>
+                <label><input type="checkbox" id="cfg_chipset_blitter_imm" /> Blitter immédiat</label><br />
+                <label><input type="checkbox" id="cfg_chipset_blitter_wait" /> Attente Blitter</label>
+              </div>
+              <label>Standard Vidéo</label>
+              <div>
+                <label><input type="radio" name="cfg_chipset_ntsc" value="0" /> PAL (50 Hz)</label>
+                <label><input type="radio" name="cfg_chipset_ntsc" value="1" /> NTSC (60 Hz)</label>
+              </div>
+              <label>Horloge RTC</label>
+              <select id="cfg_chipset_rtc">
+                <option value="0">Aucune</option>
+                <option value="1">MSM6242B</option>
+                <option value="2">RF5C01A (A3000/A4000)</option>
+                <option value="3">MSM6242B (A2000)</option>
+              </select>
+              <label>Contrôleur IDE</label>
+              <select id="cfg_chipset_ide">
+                <option value="0">Désactivé</option>
+                <option value="1">IDE A600 / A1200 (Gayle)</option>
+                <option value="2">IDE A4000</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- RAM -->
+          <div class="cfg-page" id="cfg_page_ram">
+            <h4>Mémoire (RAM)</h4>
+            <div class="cfg-grid">
+              <label for="cfg_ram_chip">Chip RAM</label>
+              <select id="cfg_ram_chip">
+                <option value="262144">256 Ko</option>
+                <option value="524288">512 Ko</option>
+                <option value="1048576">1 Mo</option>
+                <option value="1572864">1.5 Mo</option>
+                <option value="2097152">2 Mo</option>
+                <option value="4194304">4 Mo</option>
+                <option value="8388608">8 Mo</option>
+              </select>
+
+              <label for="cfg_ram_slow">Slow / Bogo RAM</label>
+              <select id="cfg_ram_slow">
+                <option value="0">Aucune</option>
+                <option value="262144">256 Ko</option>
+                <option value="524288">512 Ko</option>
+                <option value="1048576">1 Mo</option>
+                <option value="1572864">1.5 Mo</option>
+                <option value="1835008">1.8 Mo</option>
+              </select>
+
+              <label for="cfg_ram_fast">Fast RAM (Zorro II)</label>
+              <select id="cfg_ram_fast">
+                <option value="0">Aucune</option>
+                <option value="524288">512 Ko</option>
+                <option value="1048576">1 Mo</option>
+                <option value="2097152">2 Mo</option>
+                <option value="4194304">4 Mo</option>
+                <option value="8388608">8 Mo</option>
+              </select>
+
+              <label for="cfg_ram_z3">Zorro III Fast RAM</label>
+              <select id="cfg_ram_z3">
+                <option value="0">Aucune</option>
+                <option value="1048576">1 Mo</option>
+                <option value="2097152">2 Mo</option>
+                <option value="4194304">4 Mo</option>
+                <option value="8388608">8 Mo</option>
+                <option value="16777216">16 Mo</option>
+                <option value="33554432">32 Mo</option>
+                <option value="67108864">64 Mo</option>
+                <option value="134217728">128 Mo</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ROM -->
+          <div class="cfg-page" id="cfg_page_rom">
+            <h4>ROM / Kickstart</h4>
+            <div class="cfg-slot-box">
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <label><input type="radio" name="cfg_rom_source" value="kick13" checked /> Kickstart 1.3 intégrée (<code>KICK13.rom</code> — Amiga 500 / 1000 / 2000)</label>
+                <label><input type="radio" name="cfg_rom_source" value="kick30" /> Kickstart 3.0 intégrée (<code>KICK30.rom</code> — Amiga 1200 / A4000)</label>
+                <label><input type="radio" name="cfg_rom_source" value="aros" /> AROS Kickstart intégré (compatible A500+ / A600 / A3000)</label>
+                <label><input type="radio" name="cfg_rom_source" value="custom" /> Fichier ROM personnalisé (.rom)</label>
+              </div>
+            </div>
+            <div id="cfg_rom_custom_group">
+              <div class="cfg-grid">
+                <label>Kickstart ROM</label>
+                <div>
+                  <div class="file-status" id="cfg_rom_status">AROS</div>
+                  <input type="file" id="cfg_rom_file" accept=".rom,.bin,.ROM,.BIN" />
+                </div>
+                <label>Extended ROM</label>
+                <div>
+                  <div class="file-status" id="cfg_ext_status">AROS</div>
+                  <input type="file" id="cfg_ext_file" accept=".rom,.bin,.ROM,.BIN" />
+                </div>
+                <label>Clé Cloanto (rom.key)</label>
+                <div>
+                  <div class="file-status" id="cfg_key_status">Aucune</div>
+                  <input type="file" id="cfg_key_file" accept=".key,.KEY" />
+                </div>
+              </div>
+              <button type="button" id="btnClearCustomRom">Effacer ROMs personnalisées</button>
+            </div>
+          </div>
+
+          <!-- Disquettes -->
+          <div class="cfg-page" id="cfg_page_floppy">
+            <h4>Lecteurs de Disquettes (DF0: – DF3:)</h4>
+            <div class="cfg-grid">
+              <label for="cfg_floppy_speed">Vitesse de lecture</label>
+              <select id="cfg_floppy_speed">
+                <option value="0">Turbo (Instantané)</option>
+                <option value="100">100% (Compatible)</option>
+                <option value="200">200%</option>
+                <option value="400">400%</option>
+                <option value="800">800%</option>
+              </select>
+            </div>
+            <div id="cfg_floppy_slots">
+              <div class="cfg-slot-box">
+                <div class="row-field">
+                  <label><input type="checkbox" id="cfg_df0_enabled" checked /> <strong>DF0:</strong></label>
+                  <select id="cfg_df0_type"><option value="1">3.5" DD</option><option value="2">3.5" HD</option><option value="3">5.25" SD</option></select>
+                  <label><input type="checkbox" id="cfg_df0_ro" /> Protégé</label>
+                </div>
+                <div class="file-status empty" id="cfg_df0_status">Vide</div>
+                <div class="btn-group">
+                  <input type="file" id="cfg_df0_file" accept=".adf,.adz,.dms,.ipf" />
+                  <button type="button" id="cfg_df0_eject">Éjecter</button>
+                  <button type="button" id="cfg_df0_save">Sauver</button>
+                </div>
+              </div>
+              <div class="cfg-slot-box">
+                <div class="row-field">
+                  <label><input type="checkbox" id="cfg_df1_enabled" /> <strong>DF1:</strong></label>
+                  <select id="cfg_df1_type"><option value="1">3.5" DD</option><option value="2">3.5" HD</option><option value="3">5.25" SD</option></select>
+                  <label><input type="checkbox" id="cfg_df1_ro" /> Protégé</label>
+                </div>
+                <div class="file-status empty" id="cfg_df1_status">Vide</div>
+                <div class="btn-group">
+                  <input type="file" id="cfg_df1_file" accept=".adf,.adz,.dms,.ipf" />
+                  <button type="button" id="cfg_df1_eject">Éjecter</button>
+                  <button type="button" id="cfg_df1_save">Sauver</button>
+                </div>
+              </div>
+              <div class="cfg-slot-box">
+                <div class="row-field">
+                  <label><input type="checkbox" id="cfg_df2_enabled" /> <strong>DF2:</strong></label>
+                  <select id="cfg_df2_type"><option value="1">3.5" DD</option><option value="2">3.5" HD</option><option value="3">5.25" SD</option></select>
+                  <label><input type="checkbox" id="cfg_df2_ro" /> Protégé</label>
+                </div>
+                <div class="file-status empty" id="cfg_df2_status">Vide</div>
+                <div class="btn-group">
+                  <input type="file" id="cfg_df2_file" accept=".adf,.adz,.dms,.ipf" />
+                  <button type="button" id="cfg_df2_eject">Éjecter</button>
+                  <button type="button" id="cfg_df2_save">Sauver</button>
+                </div>
+              </div>
+              <div class="cfg-slot-box">
+                <div class="row-field">
+                  <label><input type="checkbox" id="cfg_df3_enabled" /> <strong>DF3:</strong></label>
+                  <select id="cfg_df3_type"><option value="1">3.5" DD</option><option value="2">3.5" HD</option><option value="3">5.25" SD</option></select>
+                  <label><input type="checkbox" id="cfg_df3_ro" /> Protégé</label>
+                </div>
+                <div class="file-status empty" id="cfg_df3_status">Vide</div>
+                <div class="btn-group">
+                  <input type="file" id="cfg_df3_file" accept=".adf,.adz,.dms,.ipf" />
+                  <button type="button" id="cfg_df3_eject">Éjecter</button>
+                  <button type="button" id="cfg_df3_save">Sauver</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Disque Dur / Mount -->
+          <div class="cfg-page" id="cfg_page_mount">
+            <h4>Disques Durs &amp; Cartes PCMCIA (.HDF)</h4>
+            <div class="cfg-slot-box">
+              <div class="row-field"><label><input type="checkbox" id="cfg_mount_0_enabled" /> <strong>IDE 0 (Disque dur principal)</strong></label></div>
+              <div class="file-status empty" id="cfg_mount_0_status">Aucun disque monté</div>
+              <div class="btn-group">
+                <input type="file" id="cfg_mount_0_file" accept=".hdf,.HDF,.img,.vhd" />
+                <button type="button" id="cfg_mount_0_setup">Géométrie</button>
+                <button type="button" id="cfg_mount_0_eject">Éjecter</button>
+              </div>
+            </div>
+            <div class="cfg-slot-box">
+              <div class="row-field"><label><input type="checkbox" id="cfg_mount_1_enabled" /> <strong>IDE 1</strong></label></div>
+              <div class="file-status empty" id="cfg_mount_1_status">Aucun disque monté</div>
+              <div class="btn-group">
+                <input type="file" id="cfg_mount_1_file" accept=".hdf,.HDF,.img,.vhd" />
+                <button type="button" id="cfg_mount_1_setup">Géométrie</button>
+                <button type="button" id="cfg_mount_1_eject">Éjecter</button>
+              </div>
+            </div>
+            <div class="cfg-slot-box">
+              <div class="row-field"><label><input type="checkbox" id="cfg_mount_2_enabled" /> <strong>IDE 2</strong></label></div>
+              <div class="file-status empty" id="cfg_mount_2_status">Aucun disque monté</div>
+              <div class="btn-group">
+                <input type="file" id="cfg_mount_2_file" accept=".hdf,.HDF,.img,.vhd" />
+                <button type="button" id="cfg_mount_2_setup">Géométrie</button>
+                <button type="button" id="cfg_mount_2_eject">Éjecter</button>
+              </div>
+            </div>
+            <div class="cfg-slot-box">
+              <div class="row-field"><label><input type="checkbox" id="cfg_mount_3_enabled" /> <strong>IDE 3</strong></label></div>
+              <div class="file-status empty" id="cfg_mount_3_status">Aucun disque monté</div>
+              <div class="btn-group">
+                <input type="file" id="cfg_mount_3_file" accept=".hdf,.HDF,.img,.vhd" />
+                <button type="button" id="cfg_mount_3_setup">Géométrie</button>
+                <button type="button" id="cfg_mount_3_eject">Éjecter</button>
+              </div>
+            </div>
+            <div class="cfg-slot-box">
+              <div class="row-field"><label><input type="checkbox" id="cfg_mount_4_enabled" /> <strong>PCMCIA SRAM (max 4 Mo)</strong></label></div>
+              <div class="file-status empty" id="cfg_mount_4_status">Aucun disque monté</div>
+              <div class="btn-group">
+                <input type="file" id="cfg_mount_4_file" />
+                <button type="button" id="cfg_mount_4_eject">Éjecter</button>
+              </div>
+            </div>
+            <div class="cfg-slot-box">
+              <div class="row-field"><label><input type="checkbox" id="cfg_mount_5_enabled" /> <strong>PCMCIA IDE</strong></label></div>
+              <div class="file-status empty" id="cfg_mount_5_status">Aucun disque monté</div>
+              <div class="btn-group">
+                <input type="file" id="cfg_mount_5_file" accept=".hdf,.HDF,.img" />
+                <button type="button" id="cfg_mount_5_eject">Éjecter</button>
+              </div>
+            </div>
+
+            <div class="cfg-slot-box" id="mountGeomBox" style="display:none;border-color:#1c7ed6;">
+              <h4 id="mountGeomTitle">Géométrie IDE</h4>
+              <div class="cfg-grid">
+                <label>Surfaces (Heads)</label><input type="number" id="cfg_mount_surfaces" min="1" max="65535" />
+                <label>Secteurs / piste</label><input type="number" id="cfg_mount_sectors" min="1" max="65535" />
+                <label>Taille bloc (octets)</label><input type="number" id="cfg_mount_blocksize" min="512" step="512" />
+                <label>Blocs réservés</label><input type="number" id="cfg_mount_reserved" min="0" />
+                <label>Priorité de boot</label><input type="number" id="cfg_mount_bootpri" min="-128" max="127" />
+                <label>Nom du volume</label><input type="text" id="cfg_mount_devname" />
+              </div>
+              <div class="btn-group">
+                <button type="button" id="btnMountGeomSave" class="primary">Valider géométrie</button>
+                <button type="button" id="btnMountGeomCancel">Annuler</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vidéo -->
+          <div class="cfg-page" id="cfg_page_video">
+            <h4>Vidéo</h4>
+            <div class="cfg-grid">
+              <label for="cfg_video_api">API de rendu</label>
+              <select id="cfg_video_api">
+                <option value="0">Canvas 2D</option>
+                <option value="1">WebGL</option>
+              </select>
+
+              <label for="cfg_video_res">Résolution interne</label>
+              <select id="cfg_video_res">
+                <option value="0">LoRes (360×284)</option>
+                <option value="1">HiRes (720×568)</option>
+                <option value="2">SuperHiRes (1440×568)</option>
+              </select>
+
+              <label for="cfg_video_linemode">Mode lignes</label>
+              <select id="cfg_video_linemode">
+                <option value="0">Normal</option>
+                <option value="1">Doublé (Double)</option>
+                <option value="2">Scanlines</option>
+              </select>
+
+              <label for="cfg_video_color">Profondeur couleurs</label>
+              <select id="cfg_video_color">
+                <option value="5">32-bit RGBA</option>
+                <option value="2">16-bit RGB</option>
+              </select>
+
+              <label>Options</label>
+              <div>
+                <label><input type="checkbox" id="cfg_video_lace" /> Désentrelacement (Interlace)</label><br />
+                <label><input type="checkbox" id="cfg_video_antialias" /> Antialiasing (WebGL)</label><br />
+                <label><input type="checkbox" id="cfg_video_frameskip" /> Frameskip (1 image sur 2)</label>
+              </div>
+
+              <label for="cfg_video_lum">Luminosité</label><input type="number" id="cfg_video_lum" value="0" />
+              <label for="cfg_video_con">Contraste</label><input type="number" id="cfg_video_con" value="0" />
+              <label for="cfg_video_gam">Gamma</label><input type="number" id="cfg_video_gam" value="0" />
+              <label for="cfg_video_hpos">Décalage H</label><input type="number" id="cfg_video_hpos" value="0" />
+              <label for="cfg_video_vpos">Décalage V</label><input type="number" id="cfg_video_vpos" value="0" />
+            </div>
+          </div>
+
+          <!-- Audio -->
+          <div class="cfg-page" id="cfg_page_audio">
+            <h4>Audio (Paula)</h4>
+            <div class="cfg-grid">
+              <label for="cfg_audio_mode">Mode</label>
+              <select id="cfg_audio_mode">
+                <option value="0">Désactivé</option>
+                <option value="1">Émuler sans son</option>
+                <option value="2">Activé (Standard)</option>
+                <option value="3">Activé (Qualité max)</option>
+              </select>
+
+              <label for="cfg_audio_channels">Canaux</label>
+              <select id="cfg_audio_channels">
+                <option value="1">Mono</option>
+                <option value="2">Stéréo</option>
+              </select>
+
+              <label for="cfg_audio_freq">Fréquence</label>
+              <select id="cfg_audio_freq">
+                <option value="11025">11025 Hz</option>
+                <option value="12000">12000 Hz</option>
+                <option value="22050">22050 Hz</option>
+                <option value="44100">44100 Hz</option>
+                <option value="48000">48000 Hz</option>
+                <option value="0">Auto (Natif)</option>
+              </select>
+
+              <label for="cfg_audio_interpol">Interpolation</label>
+              <select id="cfg_audio_interpol">
+                <option value="0">Aucune</option>
+                <option value="1">Anti</option>
+                <option value="2">Sinc</option>
+                <option value="3">RH</option>
+                <option value="4">Crux</option>
+              </select>
+
+              <label for="cfg_audio_filter">Filtre passe-bas</label>
+              <select id="cfg_audio_filter">
+                <option value="0">Désactivé</option>
+                <option value="1">Émulé (LED)</option>
+                <option value="2">Toujours actif</option>
+              </select>
+
+              <label for="cfg_audio_filtertype">Type de filtre</label>
+              <select id="cfg_audio_filtertype">
+                <option value="0">A500</option>
+                <option value="1">A1200</option>
+              </select>
+
+              <label for="cfg_audio_sep">Séparation stéréo (%)</label>
+              <input type="number" id="cfg_audio_sep" min="0" max="100" value="70" />
+            </div>
+          </div>
+
+          <!-- Ports -->
+          <div class="cfg-page" id="cfg_page_ports">
+            <h4>Ports Contrôleurs &amp; Clavier</h4>
+            <div class="cfg-grid">
+              <label for="cfg_port0_type">Port 1 (Souris)</label>
+              <select id="cfg_port0_type">
+                <option value="0">Aucun</option>
+                <option value="1">Souris</option>
+                <option value="2">Joystick USB</option>
+                <option value="3">Joystick Clavier</option>
+              </select>
+
+              <label for="cfg_port1_type">Port 2 (Joystick)</label>
+              <select id="cfg_port1_type">
+                <option value="0">Aucun</option>
+                <option value="1">Souris</option>
+                <option value="2">Joystick USB</option>
+                <option value="3">Joystick Clavier</option>
+              </select>
+
+              <label>Clavier Amiga</label>
+              <label><input type="checkbox" id="cfg_keyboard_enabled" checked /> Activer le clavier</label>
+
+              <label for="cfg_dongle">Dongle</label>
+              <select id="cfg_dongle">
+                <option value="0">Aucun</option>
+                <option value="1">Robocop 3</option>
+                <option value="2">B.A.T. II</option>
+                <option value="3">Cricket Captain</option>
+                <option value="4">Leader Board</option>
+                <option value="5">Rugby Coach</option>
+                <option value="6">Striker Manager</option>
+                <option value="7">Multi-Player Soccer Manager</option>
+                <option value="8">Football Director 2</option>
+                <option value="9">Logistix</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="hint" style="margin:0;">Certains changements matériels (CPU, RAM, ROM, HD) nécessitent un redémarrage.</span>
+        <div class="btn-group" style="margin:0;">
+          <button type="button" id="btnCfgCancel">Annuler</button>
+          <button type="button" id="btnCfgApply" class="primary">Appliquer</button>
+          <button type="button" id="btnCfgApplyRestart" class="success">Appliquer &amp; Redémarrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Moteur SAE -->
+  <script src="sae/prototypes.js"></script>
+  <script src="sae/utils.js"></script>
+  <script src="sae/dms.js"></script>
+  <script src="sae/config.js"></script>
+  <script src="sae/roms.js"></script>
+  <script src="sae/memory.js"></script>
+  <script src="sae/autoconf.js"></script>
+  <script src="sae/expansion.js"></script>
+  <script src="sae/events.js"></script>
+  <script src="sae/gayle.js"></script>
+  <script src="sae/ide.js"></script>
+  <script src="sae/filesys.js"></script>
+  <script src="sae/hardfile.js"></script>
+  <script src="sae/dongle.js"></script>
+  <script src="sae/input.js"></script>
+  <script src="sae/serpar.js"></script>
+  <script src="sae/custom.js"></script>
+  <script src="sae/blitter.js"></script>
+  <script src="sae/copper.js"></script>
+  <script src="sae/playfield.js"></script>
+  <script src="sae/video.js"></script>
+  <script src="sae/audio.js"></script>
+  <script src="sae/cia.js"></script>
+  <script src="sae/disk.js"></script>
+  <script src="sae/rtc.js"></script>
+  <script src="sae/m68k.js"></script>
+  <script src="sae/cpu.js"></script>
+  <script src="sae/amiga.js"></script>
+
+  <!-- Catalogues et ROMs AROS embarqués (mode standalone file://) -->
+  <script src="aros_roms.js"></script>
+  <script src="catalog_jeux.js"></script>
+  <script src="catalog_demos.js"></script>
+
+  <!-- Interface & Contrôleurs v2 -->
+  <script src="gamepad.js"></script>
+  <script src="config_ui.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
