@@ -360,6 +360,7 @@ function ScriptedAmigaEmulator() {
 	this.gayle = new SAEO_Gayle();
 	this.gui = new SAEO_GUI();
 	this.hardfile = new SAEO_Hardfile();
+	this.uaehf = (typeof SAEO_UaeHf === "function") ? new SAEO_UaeHf() : null;
 	this.ide = new SAEO_IDE();
 	this.input = new SAEO_Input();
 	this.m68k = new SAEO_M68K();

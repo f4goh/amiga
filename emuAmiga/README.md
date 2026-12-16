@@ -10,10 +10,17 @@ Refonte complète et **100% standalone** de l'émulateur Amiga basé sur le mote
 - **Modèles Amiga complets** : sélecteur rapide et configuration détaillée pour **Amiga 500, 500+, 600, 1000, 1200, 2000, 3000 et 4000** (CPU 68000/68010/68020/68030, OCS/ECS/AGA, Chip/Slow/Fast/Z3 RAM).
 - **ROM AROS intégrée** : Kickstart AROS (`aros-amiga-m68k-rom.bin` et `aros-amiga-m68k-ext.bin`) embarquée directement pour démarrer immédiatement hors ligne, avec possibilité de charger une ROM Kickstart personnalisée (`.rom`) dans **Config complète > ROM**.
 - **Catalogues embarqués (Combo Box)** :
-  - **Jeux** (`catalog_jeux.js` généré depuis `../jeux/`) : 9 titres prêts à démarrer dans `DF0:`.
+  - **Jeux** (`catalog_jeux.js` généré depuis `../jeux/`) : `Gravity-Force` prêt à démarrer dans `DF0:`.
   - **Démos** (`catalog_demos.js` généré depuis `../demos/`) : 13 démos prêtes à démarrer dans `DF0:`.
 - **Disquettes personnelles (`DF0:` / `DF1:` / `DF2:` / `DF3:`)** : chargement de fichiers locaux `.adf`, `.adz`, `.dms`, `.ipf` via sélecteur de fichier ou **glisser-déposer** sur l'écran, éjection et sauvegarde des disquettes modifiées (`Sauver .ADF`).
-- **Démarrage sur Disque Dur (`.HDF`)** : panneau dédié permettant de charger un fichier image disque dur (`.hdf`, `.img`, `.vhd`), d'activer automatiquement le contrôleur IDE si nécessaire, de régler la géométrie (Surfaces, Secteurs, Blocksize, Bootpri, Nom du volume) et de booter directement sur le disque dur (**Démarrer sur HD**).
+- **Démarrage sur Disque Dur (`.HDF`)** :
+  - **Catalogue intégré (`Disques DH0`)** : `WB1.3.HDF` (Workbench 1.3 pour Amiga 500) sélectionnable directement via la combo box dans `catalog_hdf.js` (extensible pour de futurs `.HDF` Amiga 1200), ainsi que le chargement de fichiers `.hdf`, `.img`, `.vhd` personnels.
+  - **Compatibilité Amiga 500 (Kickstart 1.3) & Amiga 600/1200/4000** : sur Amiga 500 Kickstart 1.3, le pilote virtuel AutoConfig Zorro-II `uaehf.device` ([`sae/uaehf.js`](sae/uaehf.js)) prend automatiquement le relais pour booter directement sur `DH0:` ; sur Amiga 600/1200/4000, le contrôleur IDE Gayle (`scsi.device`) est activé automatiquement.
+  - **Sauvegarde `.HDF`** : bouton **Sauver .HDF** permettant d'exporter l'image disque dur montée (y compris les modifications effectuées sous Workbench).
+- **Explorateur & Éditeur ADF / HDF (onglet dédié)** :
+  - Ouverture de tout fichier `.ADF` ou `.HDF` (OFS/FFS, avec ou sans RDB) par sélecteur de fichier, glisser-déposer ou lecture directe depuis `DF0:`, `DF1:` ou `HD0:`, avec bouton **Fermer le disque**.
+  - Navigation dans les dossiers, extraction de fichiers individuels, **ajout de nouveaux fichiers**, **création de dossiers**, **renommage** et **suppression**.
+  - **Sauvegarde / Export** du `.ADF` ou `.HDF` modifié et montage direct dans `DF0:` ou `HD0:`.
 - **Manette / Joystick USB (HTML5 Gamepad API)** :
   - Détection automatique des manettes et joysticks USB branchés.
   - Sélection du port Amiga (**Port 2 Joystick** ou **Port 1 Souris/Joy**).
@@ -42,7 +49,9 @@ Refonte complète et **100% standalone** de l'émulateur Amiga basé sur le mote
 | [`aros_roms.js`](aros_roms.js) | ROMs Kickstart & Extended AROS embarquées pour le mode standalone |
 | [`catalog_jeux.js`](catalog_jeux.js) | Catalogue embarqué des images `.adf` du dossier `../jeux/` |
 | [`catalog_demos.js`](catalog_demos.js) | Catalogue embarqué des images `.adf` du dossier `../demos/` |
+| [`catalog_hdf.js`](catalog_hdf.js) | Catalogue embarqué des images disque dur `.hdf` (`WB1.3.HDF`) |
 | [`roms/`](roms/) | Sauvegarde brute des ROMs (optionnelle à l'exécution, tout étant déjà embarqué dans `aros_roms.js`) |
+| [`explorer/`](explorer/) | Explorateur & éditeur `.ADF`/`.HDF` (`adf.js`, `hdf.js`, `disk_explorer.js`) issu de `WebADF Explorer` |
 | [`sae/`](sae/) | Cœur d'émulation Amiga SAE (CPU 68k, OCS/ECS/AGA, Paula, CIA, IDE, Hardfile, Disquettes) |
 
 ---

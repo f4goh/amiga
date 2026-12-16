@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Émulateur Atari ST Hatari v2 (HTML/JS/CSS)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ATARI ST</span>
+      <div>
+        <div class="brand-title">Émulateur Atari ST / STE Hatari v2</div>
+        <div class="brand-sub">68000 @ 8 MHz · Shifter / Blitter STE · YM2149 + DMA Audio · Lecteurs A:/B: &amp; Disque Dur C: · Manette USB</div>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <button type="button" id="btnResetWarm" title="Reset chaud (AltGr+R)">Reset Chaud</button>
+      <button type="button" id="btnResetCold" class="danger" title="Reset froid / Powercycle (AltGr+C)">Reset Froid</button>
+      <button type="button" id="btnFastForward" title="Accélération (AltGr+X)">⏩ Rapide</button>
+      <button type="button" id="btnFullscreen">Plein écran</button>
+      <button type="button" id="btnCapture">Capture .PNG</button>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <section class="screen-column">
+      <div class="monitor-bezel" id="monitorBezel">
+        <canvas id="canvas" width="832" height="588" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+        <div class="scanlines" id="scanlinesOverlay"></div>
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="spinner"></div>
+          <div id="loadingText">Chargement de Hatari WASM...</div>
+        </div>
+      </div>
+      <div class="status-bar">
+        <div class="led-group">
+          <span class="led" id="ledPower">PWR</span>
+          <span class="led" id="ledHd">HD</span>
+          <span class="led" id="ledDriveA">A: --</span>
+          <span class="led" id="ledDriveB">B: --</span>
+          <span id="emuStatus">Initialisation...</span>
+        </div>
+        <span>Glisser-déposer .ST / .MSA / .ZIP / .PRG sur l'écran · <span id="mouseLockHint">Cliquer sur l'écran : souris Atari (Échap pour sortir)</span></span>
+      </div>
+    </section>
+
+    <aside class="controls-column">
+      <div class="panel">
+        <h3>Machine, Vidéo &amp; Audio</h3>
+        <div class="row-field">
+          <label for="machineSystem">Modèle Atari</label>
+          <select id="machineSystem">
+            <option value="0" selected>Atari ST (STF/STFM)</option>
+            <option value="1">Atari STE (Blitter + Audio DMA)</option>
+          </select>
+        </div>
+        <div class="row-field">
+          <label for="machineMemory">Mémoire RAM</label>
+          <select id="machineMemory">
+            <option value="512">512 Ko (520 ST)</option>
+            <option value="1024" selected>1 Mo (1040 ST)</option>
+            <option value="2048">2 Mo</option>
+            <option value="4096">4 Mo (Max)</option>
+          </select>
+        </div>
+        <div class="row-field">
+          <label for="tosSelect">ROM TOS</label>
+          <select id="tosSelect">
+            <option value="/share/hatari/tos.img" selected>TOS Standard (ST)</option>
+            <option value="/share/hatari/tos162.img">TOS 1.62 (STE)</option>
+            <option value="custom">Charger fichier TOS...</option>
+          </select>
+          <input type="file" id="customTosInput" accept=".img,.rom,.IMG,.ROM" style="display:none;" />
+        </div>
+        <div class="row-field">
+          <label><input type="checkbox" id="scanlinesToggle" /> Scanlines CRT</label>
+          <label><input type="checkbox" id="muteAudio" /> Audio Muet</label>
+        </div>
+        <div class="row-field">
+          <label for="audioVolume">Volume YM2149 (<span id="audioVolumeVal">75%</span>)</label>
+          <input type="range" id="audioVolume" min="0" max="100" value="75" />
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Disquettes (.ST / .MSA / .STX / .ZIP)</h3>
+        <div class="row-field">
+          <label><input type="checkbox" id="resetOnDiskLoad" checked /> Reset auto au chargement dans A:</label>
+        </div>
+        <div class="file-status empty" id="driveAStatus">Lecteur A: Vide</div>
+        <div class="row-field">
+          <label for="driveAInput">Lecteur A:</label>
+          <input type="file" id="driveAInput" accept=".st,.msa,.stx,.dim,.zip,.ST,.MSA,.STX,.DIM,.ZIP" />
+        </div>
+        <div class="btn-group" style="margin-bottom:10px;">
+          <button type="button" id="btnEjectA">Éjecter A:</button>
+        </div>
+
+        <div class="file-status empty" id="driveBStatus">Lecteur B: Vide</div>
+        <div class="row-field">
+          <label for="driveBInput">Lecteur B:</label>
+          <input type="file" id="driveBInput" accept=".st,.msa,.stx,.dim,.zip,.ST,.MSA,.STX,.DIM,.ZIP" />
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btnEjectB">Éjecter B:</button>
+        </div>
+        <div class="hint">Décochez <em>Reset auto</em> pour changer de disquette (Disque 2) sans redémarrer l'Atari ST.</div>
+        <div class="hint">Télécharger des disquettes Atari ST : <a href="https://www.planetemu.net/roms/atari-st-games-st" target="_blank" rel="noopener noreferrer" style="color:#74c0fc;">PlanetEmu — Atari ST (.st)</a></div>
+      </div>
+
+      <div class="panel">
+        <h3>Disque Dur (GEMDOS C:)</h3>
+        <div class="row-field">
+          <label><input type="checkbox" id="hdEnabledToggle" checked /> Activer le disque dur C:</label>
+        </div>
+        <div class="file-status" id="hdStatus">C: activé (aucun fichier ajouté)</div>
+        <div class="row-field">
+          <label for="hdFilesInput">Fichiers HD:</label>
+          <input type="file" id="hdFilesInput" multiple accept=".prg,.tos,.ttp,.zip,.PRG,.TOS,.TTP,.ZIP" />
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btnBootHd" class="success">Démarrer sur HD (C:)</button>
+          <button type="button" id="btnClearHd">Vider C:</button>
+        </div>
+        <div class="hint">Chargez des programmes <code>.PRG</code> / <code>.TOS</code> ou une archive <code>.ZIP</code> directement dans le disque dur virtuel <code>C:</code>.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Manette USB (Gamepad API)</h3>
+        <div class="gamepad-badge" id="gamepadStatus">Aucune manette USB détectée</div>
+        <div class="row-field">
+          <label><input type="checkbox" id="gamepadEnabled" checked /> Activer</label>
+          <select id="gamepadPreset">
+            <option value="arrows_ctrl" selected>Flèches + Ctrl Droit</option>
+            <option value="arrows_space">Flèches + Espace</option>
+            <option value="wasd_space">WASD + Espace</option>
+          </select>
+          <button type="button" id="btnResetGamepad">Défaut</button>
+        </div>
+        <div id="gamepadMapGrid" class="gamepad-grid"></div>
+        <div class="hint">Clavier PC sans manette : <strong>Flèches</strong> = Directions, <strong>Ctrl Droit</strong> = Bouton Fire.</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Éléments DOM attendus par le wrapper interne de hatari.js -->
+  <div style="display:none;" aria-hidden="true">
+    <audio></audio>
+    <input id="filter" /><span id="filterresultcount"></span><div id="innerSelector"></div>
+    <button id="button-1mb"></button><button id="button-2mb"></button><button id="button-4mb"></button>
+    <button id="button-ste"></button><button id="button-hd"></button><button id="button-ffwd"></button>
+    <button id="button-reset"></button><button id="button-reset-cold"></button><button id="button-random"></button>
+    <button id="button-about"></button><button id="button-sort"></button>
+    <input id="myfile" type="file" /><div id="popup"></div><div id="status"></div>
+    <textarea id="output"></textarea><span id="dbdate"></span><span id="hints"></span>
+  </div>
+
+  <script src="jszip.min.js"></script>
+  <script src="hatari_bundle.js"></script>
+  <script src="gamepad.js"></script>
+  <script src="main.js"></script>
+  <script async src="hatari.js"></script>
+</body>
+</html>

@@ -536,3 +536,238 @@ input[type="file"] {
   border-top: 1px solid #2e3440;
   background: #181b21;
 }
+
+/* Responsive Smartphone / Tablette */
+@media (max-width: 900px) {
+  .topbar {
+    padding: 8px 12px;
+  }
+
+  .main-layout {
+    flex-wrap: wrap;
+    flex-direction: column;
+    padding: 10px 12px;
+    gap: 12px;
+  }
+
+  .screen-column {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .monitor-bezel {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    border-width: 6px;
+  }
+
+  .status-bar {
+    max-width: 100%;
+  }
+
+  .controls-column {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .modal-body {
+    flex-direction: column;
+  }
+
+  .cfg-sidebar {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    border-bottom: 1px solid #2e3440;
+    padding: 6px;
+  }
+
+  .cfg-tab {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 540px) {
+  button,
+  select {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .cfg-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gamepad-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* --- Onglets principaux & Explorateur ADF / HDF --- */
+.main-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 16px 0;
+  background: #14171d;
+  border-bottom: 1px solid #2b303a;
+}
+
+.tab-btn {
+  background: #1d2129;
+  color: #adb5bd;
+  border: 1px solid #2b303a;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 7px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-btn:hover {
+  color: #fff;
+  background: #252a34;
+}
+
+.tab-btn.active {
+  background: #20252f;
+  color: #74c0fc;
+  border-color: #3b4252;
+}
+
+.explorer-section {
+  padding: 14px 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.exp-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.exp-info {
+  font-size: 12px;
+  color: #adb5bd;
+  margin-top: 4px;
+}
+
+.exp-source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.exp-file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #ced4da;
+}
+
+.exp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  background: #14171d;
+  border: 1px solid #2b303a;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.exp-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  flex: 1;
+  min-width: 140px;
+}
+
+.exp-crumb-btn {
+  background: #232834;
+  border: 1px solid #343b4a;
+  color: #74c0fc;
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.exp-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exp-status {
+  font-size: 12px;
+  margin-bottom: 8px;
+  min-height: 18px;
+}
+
+.exp-table-wrap {
+  max-height: 520px;
+  overflow: auto;
+  border: 1px solid #2b303a;
+  border-radius: 6px;
+  background: #111318;
+}
+
+.exp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.exp-table th,
+.exp-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #21252d;
+  text-align: left;
+}
+
+.exp-table th {
+  position: sticky;
+  top: 0;
+  background: #1a1e26;
+  color: #adb5bd;
+  font-size: 12px;
+}
+
+.exp-table tr:hover td {
+  background: #181c24;
+}
+
+.exp-actions-cell {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.exp-actions-cell button {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.exp-empty {
+  text-align: center;
+  color: #6c757d;
+  padding: 20px;
+}

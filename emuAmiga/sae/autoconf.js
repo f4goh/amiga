@@ -147,6 +147,10 @@ function SAEO_AutoConf() {
 			p.type = -1;
 			return b;
 		}*/
+		if (SAER.uaehf && SAER.uaehf.isActive()) {
+			p.type = 1;
+			return 0xf00000;
+		}
 		p.type = 0;
 		return 0;
 	}
@@ -194,9 +198,9 @@ function SAEO_AutoConf() {
 
 	function hwtrap_check_int() {
 		if (hwtrap_waiting == 0) {
-			atomic_and(uae_int_requested, ~0x2000);
+			uae_int_requested &= ~0x2000;
 		} else {
-			atomic_or(uae_int_requested, 0x2000);
+			uae_int_requested |= 0x2000;
 			set_special_exter(SPCFLAG_UAEINT);
 		}
 	}
@@ -520,6 +524,10 @@ function SAEO_AutoConf() {
 		#endif*/
 
 		this.define_trap(null, 0, "null"); /* Generic emulator trap */
+
+		if (SAER.uaehf && SAER.uaehf.isActive()) {
+			SAER.uaehf.installRtarea();
+		}
 
 		/*var a = this.here();
 		// Dummy trap - removing this breaks the filesys emulation.

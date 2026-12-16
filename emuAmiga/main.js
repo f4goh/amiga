@@ -215,13 +215,19 @@
       return;
     }
 
-    // Si un disque dur est monté mais le chipset n'a pas d'IDE, activer l'IDE A600/A1200 automatiquement
+    // Si un disque dur est monté :
+    // - Sur Kickstart 1.3 (Amiga 500), laisser chipset.ide = 0 pour utiliser uaehf.device (Zorro-II AutoConfig)
+    // - Sur Kickstart 2.0/3.0/AROS, activer le contrôleur IDE Gayle A600/A1200 si non actif
     var hasHD = false;
     for (var m = 0; m < 4; m++) {
       if (app.cfg.mount.config[m].ci.file.size > 0) hasHD = true;
     }
-    if (hasHD && app.cfg.chipset.ide === 0) {
-      app.cfg.chipset.ide = SAEC_Config_Chipset_IDE_A600A1200;
+    if (hasHD) {
+      if (app.romSource === 'kick13') {
+        app.cfg.chipset.ide = 0;
+      } else if (app.cfg.chipset.ide === 0) {
+        app.cfg.chipset.ide = SAEC_Config_Chipset_IDE_A600A1200;
+      }
     }
 
     app.cfg.video.id = 'amigaScreen';
@@ -311,6 +317,86 @@
     syncMainUI();
   };
 
+  function uint8ToBin(u8) {
+    var chunks = [];
+    for (var i = 0; i < u8.length; i += 8192) {
+      chunks.push(String.fromCharCode.apply(null, u8.subarray(i, i + 8192)));
+    }
+    return chunks.join('');
+  }
+
+  function binToUint8(bin) {
+    if (bin instanceof Uint8Array) return new Uint8Array(bin);
+    if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView(bin)) {
+      return new Uint8Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+    }
+    if (typeof ArrayBuffer !== 'undefined' && bin instanceof ArrayBuffer) return new Uint8Array(bin.slice(0));
+    if (typeof bin === 'string') {
+      var u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i) & 0xff;
+      return u8;
+    }
+    return new Uint8Array(bin);
+  }
+
+  app.mountHdfBytes = function (name, u8, bootNow) {
+    var bin = uint8ToBin(u8);
+    if (app.configUI.setupMountGeometry(0, name, bin)) {
+      if (bootNow) {
+        app.ejectFloppy(0);
+        app.restartEmulation();
+      }
+      syncMainUI();
+      return true;
+    }
+    return false;
+  };
+
+  app.mountFloppyBytes = function (unit, name, u8, bootNow) {
+    app.insertFloppyData(unit, name, uint8ToBin(u8), !!bootNow);
+  };
+
+  app.getMountedFloppyBytes = function (unit) {
+    var disk = app.running ? app.sae.getDisk(unit) : null;
+    var f = app.cfg.floppy.drive[unit].file;
+    var data = disk ? disk.data : (f ? f.data : null);
+    var name = disk ? disk.name : (f ? f.name : '');
+    if (!data || !data.length) return null;
+    return { name: name || ('DF' + unit + '.adf'), bytes: binToUint8(data) };
+  };
+
+  app.getMountedHdfBytes = function () {
+    if (app.running && typeof SAER !== 'undefined' && SAER.uaehf && SAER.uaehf.getLiveBytes) {
+      var live = SAER.uaehf.getLiveBytes();
+      if (live) return live;
+    }
+    var ci = app.cfg.mount.config[0].ci;
+    if (!ci || !ci.file || !ci.file.size || !ci.file.data) return null;
+    return { name: ci.file.name || 'HD0.hdf', bytes: binToUint8(ci.file.data) };
+  };
+
+  app.saveHdf = function () {
+    var d = app.getMountedHdfBytes();
+    if (!d) {
+      alert('Aucun disque dur (.HDF) monté dans HD0:');
+      return;
+    }
+    var blob = new Blob([d.bytes], { type: 'application/octet-stream' });
+    downloadBlob(blob, d.name || 'HD0.hdf');
+  };
+
+  app.switchTab = function (tab) {
+    var isExp = (tab === 'explorer');
+    var emuSec = el('tabEmulator');
+    var expSec = el('tabDiskExplorer');
+    var bEmu = el('tabBtnEmulator');
+    var bExp = el('tabBtnExplorer');
+    if (emuSec) emuSec.style.display = isExp ? 'none' : '';
+    if (expSec) expSec.style.display = isExp ? '' : 'none';
+    if (bEmu) bEmu.classList.toggle('active', !isExp);
+    if (bExp) bExp.classList.toggle('active', isExp);
+  };
+
   function loadCatalogEntry(b64Map, filename) {
     if (!filename || !b64Map || !b64Map[filename]) {
       alert('Fichier introuvable dans le catalogue : ' + filename);
@@ -334,8 +420,8 @@
     var reader = new FileReader();
     reader.onload = function (ev) {
       if (app.configUI.setupMountGeometry(0, file.name, ev.target.result)) {
-        // Pour démarrer sur disque dur, éjecter DF0 si demandé ou laisser bootpri prioritaire
         if (bootNow) {
+          app.ejectFloppy(0);
           app.restartEmulation();
         }
         syncMainUI();
@@ -403,8 +489,11 @@
         hdSt.classList.add('empty');
       }
     }
+    var hasHdf = !!(ci0.file && ci0.file.size > 0);
     var btnBootHd = el('btnBootHd');
-    if (btnBootHd) btnBootHd.disabled = !(ci0.file && ci0.file.size > 0);
+    if (btnBootHd) btnBootHd.disabled = !hasHdf;
+    var btnSaveHd = el('btnSaveHd');
+    if (btnSaveHd) btnSaveHd.disabled = !hasHdf;
   }
 
   app.syncMainUI = syncMainUI;
@@ -418,6 +507,17 @@
         opt.value = g.file;
         opt.textContent = g.file.replace(/\.(adf|adz|dms|ipf)$/i, '');
         gameSel.appendChild(opt);
+      }
+    }
+
+    var hdfSel = el('hdfPresetSelect');
+    if (hdfSel && typeof AMIGA_HDF_LIST !== 'undefined') {
+      for (var h = 0; h < AMIGA_HDF_LIST.length; h++) {
+        var hd = AMIGA_HDF_LIST[h];
+        var optH = document.createElement('option');
+        optH.value = hd.file;
+        optH.textContent = hd.label || hd.file;
+        hdfSel.appendChild(optH);
       }
     }
 
@@ -637,12 +737,41 @@
       app.ejectFloppy(0);
       app.restartEmulation();
     });
+    el('btnSaveHd').addEventListener('click', function () {
+      app.saveHdf();
+    });
+    el('btnLoadHdfPreset').addEventListener('click', function () {
+      var fn = el('hdfPresetSelect') ? el('hdfPresetSelect').value : '';
+      if (!fn || typeof AMIGA_HDF_DATA === 'undefined' || !AMIGA_HDF_DATA[fn]) {
+        alert('Sélectionnez un disque dur (.HDF) dans la liste.');
+        return;
+      }
+      var bin = atob(AMIGA_HDF_DATA[fn]);
+      if (app.configUI.setupMountGeometry(0, fn, bin)) {
+        var autoBoot = el('autoStartOnLoad') ? el('autoStartOnLoad').checked : true;
+        if (autoBoot) {
+          app.ejectFloppy(0);
+          app.restartEmulation();
+        }
+        syncMainUI();
+      }
+    });
     el('btnEjectHd').addEventListener('click', function () {
       app.ejectMount(0);
     });
     el('btnHdConfig').addEventListener('click', function () {
       app.configUI.open('mount');
     });
+
+    if (el('tabBtnEmulator')) {
+      el('tabBtnEmulator').addEventListener('click', function () { app.switchTab('emulator'); });
+    }
+    if (el('tabBtnExplorer')) {
+      el('tabBtnExplorer').addEventListener('click', function () { app.switchTab('explorer'); });
+    }
+    if (typeof window.initDiskExplorer === 'function') {
+      window.initDiskExplorer(app);
+    }
 
     syncMainUI();
   }

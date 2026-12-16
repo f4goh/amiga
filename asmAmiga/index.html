@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amiga ASM Studio (68000/010/020 Devpac + Émulateur SAE + Débogueur)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">AMIGA ASM</span>
+      <div>
+        <div class="brand-title">Studio Assembleur 68k (Devpac) + Émulateur &amp; Débogueur</div>
+        <div class="brand-sub">Cross-compilation JS → Exécutable Hunk → ADF bootable → Exécution &amp; Debug pas à pas dans SAE</div>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <select id="cpuProfile" title="Modèle Amiga et processeur cible">
+        <option value="A500_68000" selected>Amiga 500 · 68000 (Kick 1.3)</option>
+        <option value="A500_68010">Amiga 500 · 68010 (Kick 1.3)</option>
+        <option value="A1200_68020">Amiga 1200 · 68020 (Kick 3.0)</option>
+      </select>
+      <button type="button" id="btnAssembleOnly" class="primary">Assembler</button>
+      <button type="button" id="btnAssembleRun" class="success">Assembler &amp; Lancer</button>
+      <button type="button" id="btnPause" disabled>Pause (F5)</button>
+      <button type="button" id="btnContinue" class="success" disabled title="Continuer jusqu'au prochain point d'arrêt (F9)">Continuer (F9)</button>
+      <button type="button" id="btnStep" disabled title="Exécuter 1 instruction en entrant dans JSR/BSR (F7)">Trace Into (F7)</button>
+      <button type="button" id="btnStepOver" disabled title="Exécuter 1 instruction en sautant JSR/BSR (F8)">Trace Over (F8)</button>
+      <button type="button" id="btnReset" class="danger" disabled>Reset</button>
+      <button type="button" id="btnExportHunk" disabled>Exporter Hunk</button>
+      <button type="button" id="btnExportAdf" disabled>Exporter .ADF</button>
+    </div>
+  </header>
+
+  <nav class="main-tabs">
+    <button type="button" id="tabBtnStudio" class="tab-btn active">Éditeur &amp; Débogueur</button>
+    <button type="button" id="tabBtnVfs" class="tab-btn">Disque Virtuel (INCBIN / INCLUDE)</button>
+  </nav>
+
+  <main class="ide-layout" id="tabStudio">
+    <section class="ide-left">
+      <div class="panel">
+        <h3>
+          <span>Éditeur Assembleur 68000 / 68010 / 68020 (Compatible Devpac)</span>
+          <small style="color:#868e96;font-weight:400;">Cliquer sur un n° de ligne pour poser un point d'arrêt</small>
+        </h3>
+        <div class="editor-toolbar">
+          <select id="sampleSelect" style="flex:1;"></select>
+          <label style="display:inline-flex;align-items:center;gap:4px;">
+            Ouvrir <code>.s</code> : <input type="file" id="sourceFileInput" accept=".s,.asm,.S,.ASM,.txt" />
+          </label>
+          <button type="button" id="btnSaveSource">Sauver .s</button>
+        </div>
+        <div class="editor-wrap">
+          <div class="editor-gutter" id="editorGutter"></div>
+          <div class="editor-code-stage">
+            <div class="editor-highlight-layer" id="editorHighlightLayer"></div>
+            <textarea id="asmEditor" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span>Console d'assemblage</span>
+          <span id="dbgProgBase" style="color:#69db7c;font-weight:400;"></span>
+        </h3>
+        <div class="asm-console" id="asmConsole">Prêt. Modifiez le code et cliquez sur "Assembler &amp; Lancer".</div>
+      </div>
+    </section>
+
+    <aside class="ide-right">
+      <div class="panel">
+        <h3>Écran Amiga (SAE)</h3>
+        <div class="monitor-bezel">
+          <canvas id="amigaScreen" width="720" height="284"></canvas>
+        </div>
+        <div class="status-bar">
+          <div>
+            <span class="led" id="ledPower">PWR</span>
+            <span class="led" id="ledDf0">DF0: --</span>
+            <span class="led" id="ledFps">0.0 FPS</span>
+          </div>
+          <span>Clic gauche souris dans l'Amiga pour quitter la boucle</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span>Débogueur 68k &amp; Inspecteur Ami9000</span>
+          <button type="button" id="btnScanProg" disabled>Localiser prog en RAM</button>
+        </h3>
+        <div class="dbg-subtabs">
+          <button type="button" class="dbg-tab-btn active" data-dbgtab="cpu">Registres &amp; Désasm</button>
+          <button type="button" class="dbg-tab-btn" data-dbgtab="mem">Mémoire Hex</button>
+          <button type="button" class="dbg-tab-btn" data-dbgtab="copper">Copper &amp; Palette</button>
+          <button type="button" class="dbg-tab-btn" data-dbgtab="dma">DMA &amp; Bitplanes</button>
+        </div>
+
+        <div id="dbgPaneCpu" class="dbg-pane">
+          <div class="regs-grid" id="dbgRegsGrid"></div>
+          <div class="dbg-flags" id="dbgFlags">T:0 S:0 I:0  X:0 N:0 Z:0 V:0 C:0</div>
+          <div class="row-field">
+            <span style="color:#74c0fc;font-weight:600;">Désassembleur 68k (cliquer une ligne = point d'arrêt)</span>
+          </div>
+          <div class="dbg-disasm" id="dbgDisasm">Mettez en pause ou appuyez sur F7 pour inspecter...</div>
+        </div>
+
+        <div id="dbgPaneMem" class="dbg-pane" style="display:none;">
+          <div class="row-field" style="flex-wrap:wrap;gap:4px;">
+            <input type="text" id="dbgMemAddr" value="$DFF000" style="width:90px;" />
+            <button type="button" id="btnMemGo" class="primary">Lire</button>
+            <button type="button" class="mem-jump" data-addr="PC">PC</button>
+            <button type="button" class="mem-jump" data-addr="SP">SP</button>
+            <button type="button" class="mem-jump" data-addr="A0">A0</button>
+            <button type="button" class="mem-jump" data-addr="PROG">Prog</button>
+            <button type="button" class="mem-jump" data-addr="$DFF000">$DFF000</button>
+            <button type="button" class="mem-jump" data-addr="COP1LC">COP1LC</button>
+          </div>
+          <pre class="dbg-pre" id="dbgMemDump"></pre>
+        </div>
+
+        <div id="dbgPaneCopper" class="dbg-pane" style="display:none;">
+          <div style="color:#74c0fc;font-weight:600;font-size:11px;margin-bottom:4px;">Palette Live (COLOR00..31)</div>
+          <div id="amiPaletteGrid" class="pal-grid"></div>
+          <div style="color:#74c0fc;font-weight:600;font-size:11px;margin:8px 0 4px;">Désassembleur Copperlist (COP1LC)</div>
+          <pre class="dbg-pre" id="amiCopperDisasm">En attente d'exécution...</pre>
+        </div>
+
+        <div id="dbgPaneDma" class="dbg-pane" style="display:none;">
+          <div style="color:#74c0fc;font-weight:600;font-size:11px;margin-bottom:4px;">DMA, Interruptions &amp; Faisceau Raster</div>
+          <pre class="dbg-pre" id="amiDmaInfo">En attente d'exécution...</pre>
+          <div style="color:#74c0fc;font-weight:600;font-size:11px;margin:8px 0 4px;">Bitplanes &amp; Modulos</div>
+          <pre class="dbg-pre" id="amiBitplaneInfo">En attente d'exécution...</pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section id="tabVfs" class="vfs-section" style="display:none;">
+    <div class="panel">
+      <div class="vfs-header-row">
+        <div>
+          <h3>Disque Virtuel (<code>INCBIN</code> / <code>INCLUDE</code>)</h3>
+          <div id="vfsSummary" class="vfs-summary">0 fichier(s)</div>
+        </div>
+        <div class="vfs-actions">
+          <input type="file" id="vfsUploadInput" multiple style="display:none;" />
+          <button type="button" id="btnVfsAdd" class="primary">+ Ajouter fichier(s)</button>
+          <button type="button" id="btnVfsNewText">+ Nouveau fichier (.i / .s)</button>
+          <button type="button" id="btnVfsClear" class="danger">Vider disque</button>
+          <input type="text" id="vfsSearchInput" placeholder="Filtrer..." style="width:140px;" />
+        </div>
+      </div>
+
+      <div class="vfs-table-wrap">
+        <table class="vfs-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Type</th>
+              <th>Taille</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="vfsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" id="vfsTextEditorPanel" style="display:none;">
+      <h3>
+        <span>Édition fichier texte : <code id="vfsEditName"></code></span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btnVfsSaveText" class="success">Enregistrer</button>
+          <button type="button" id="btnVfsCloseText">Fermer</button>
+        </div>
+      </h3>
+      <textarea id="vfsTextEditor" spellcheck="false" style="width:100%;height:220px;background:#0d0e11;color:#e6e8ec;border:1px solid #323844;border-radius:4px;padding:8px;font-family:monospace;font-size:12px;"></textarea>
+    </div>
+
+    <div class="panel">
+      <h3>Exécutables précompilés SDK (lancement direct dans SAE)</h3>
+      <div class="row-field">
+        <label for="sdkExeSelect">Exécutable :</label>
+        <select id="sdkExeSelect" style="flex:1;"></select>
+        <button type="button" id="btnRunSdkExe" class="primary">Lancer dans SAE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Moteur SAE -->
+  <script src="sae/prototypes.js"></script>
+  <script src="sae/utils.js"></script>
+  <script src="sae/dms.js"></script>
+  <script src="sae/config.js"></script>
+  <script src="sae/roms.js"></script>
+  <script src="sae/memory.js"></script>
+  <script src="sae/autoconf.js"></script>
+  <script src="sae/expansion.js"></script>
+  <script src="sae/events.js"></script>
+  <script src="sae/gayle.js"></script>
+  <script src="sae/ide.js"></script>
+  <script src="sae/filesys.js"></script>
+  <script src="sae/hardfile.js"></script>
+  <script src="sae/dongle.js"></script>
+  <script src="sae/input.js"></script>
+  <script src="sae/serpar.js"></script>
+  <script src="sae/custom.js"></script>
+  <script src="sae/blitter.js"></script>
+  <script src="sae/copper.js"></script>
+  <script src="sae/playfield.js"></script>
+  <script src="sae/video.js"></script>
+  <script src="sae/audio.js"></script>
+  <script src="sae/cia.js"></script>
+  <script src="sae/disk.js"></script>
+  <script src="sae/rtc.js"></script>
+  <script src="sae/m68k.js"></script>
+  <script src="sae/cpu.js"></script>
+  <script src="sae/amiga.js"></script>
+
+  <!-- ROMs, SDK, Assembleur, Générateur ADF & Débogueur -->
+  <script src="aros_roms.js"></script>
+  <script src="sdk_samples.js"></script>
+  <script src="asm68k.js"></script>
+  <script src="adf_builder.js"></script>
+  <script src="debugger.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

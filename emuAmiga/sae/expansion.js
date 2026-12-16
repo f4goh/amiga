@@ -622,6 +622,56 @@ function SAEO_Expansion() {
 	}
 
 	/*---------------------------------*/
+	/* UAEHF AutoConfig Boot ROM (A500 KS 1.3) */
+	var uaehf_rom = null;
+	function uaehf_get32(addr) {
+		addr &= 0xffff;
+		if (!uaehf_rom) return 0;
+		return ((uaehf_rom[addr] << 24) | (uaehf_rom[addr + 1] << 16) | (uaehf_rom[addr + 2] << 8) | uaehf_rom[addr + 3]) >>> 0;
+	}
+	function uaehf_get16(addr) {
+		addr &= 0xffff;
+		if (!uaehf_rom) return 0;
+		return (uaehf_rom[addr] << 8) | uaehf_rom[addr + 1];
+	}
+	function uaehf_get8(addr) {
+		addr &= 0xffff;
+		return uaehf_rom ? uaehf_rom[addr] : 0;
+	}
+	function uaehf_put32() {}
+	function uaehf_put16() {}
+	function uaehf_put8() {}
+	function uaehf_check(addr, size) { return ((addr & 0xffff) + size) <= 0x10000; }
+	function uaehf_xlate(addr) { return addr & 0xffff; }
+	var uaehf_bank = new SAEO_Memory_addrbank(
+		uaehf_get32, uaehf_get16, uaehf_get8,
+		uaehf_put32, uaehf_put16, uaehf_put8,
+		uaehf_xlate, uaehf_check, null, "uaehf", "UAE Hardfile Boot ROM",
+		uaehf_get32, uaehf_get16, SAEC_Memory_addrbank_flag_ROM
+	);
+	function expamem_init_uaehf() {
+		expamem_init_clear();
+		expamem_write(0x00, zorroII | Z2_MEM_64KB | 0x10); // ERTF_DIAGVALID
+		expamem_write(0x04, 82);
+		expamem_write(0x08, 0x00);
+		expamem_write(0x10, 2011 >> 8);
+		expamem_write(0x14, 2011 & 0xff);
+		expamem_write(0x18, 0x00);
+		expamem_write(0x1c, 0x00);
+		expamem_write(0x20, 0x00);
+		expamem_write(0x24, 0x01);
+		expamem_write(0x28, 0x10); // DiagArea @ 0x1000
+		expamem_write(0x2c, 0x00);
+		expamem_write(0x40, 0x00);
+		return expamem_bank;
+	}
+	function expamem_map_uaehf() {
+		var start = ((expamem_hi | (expamem_lo >> 4)) << 16) >>> 0;
+		if (start) SAER.memory.map_banks_z2(uaehf_bank, start >>> 16, 1);
+		return uaehf_bank;
+	}
+
+	/*---------------------------------*/
 	/* Expansion Card (ZORRO II) */
 
 	function expamem_map_fastcard_2(boardnum) {
@@ -1166,6 +1216,15 @@ function SAEO_Expansion() {
 			cards[cardno++].initnum = specialmonitor_autoconfig_init;
 		}*/
 
+		if (SAER.uaehf && SAER.uaehf.isActive()) {
+			SAER.uaehf.reset();
+			uaehf_rom = SAER.uaehf.buildDiagRom();
+			cards[cardno].flags = 0;
+			cards[cardno].name = "UAEHF";
+			cards[cardno].initnum = expamem_init_uaehf;
+			cards[cardno++].map = expamem_map_uaehf;
+		}
+
 		/* Z3 boards last */
 		if (!SAEV_config.cpu.addressSpace24) {
 			if (z3fastmem_bank.baseaddr !== null) {
@@ -1263,6 +1322,14 @@ function SAEO_Expansion() {
 		fastmem_nojit_bank.baseaddr = null;
 		fastmem2_nojit_bank.baseaddr = null;*/
 
+		if (SAER.uaehf && SAER.uaehf.isActive()) {
+			SAER.uaehf.reset();
+			uaehf_rom = SAER.uaehf.buildDiagRom();
+			cards[cardno].flags = 0;
+			cards[cardno].name = "UAEHF";
+			cards[cardno].initnum = expamem_init_uaehf;
+			cards[cardno++].map = expamem_map_uaehf;
+		}
 		/*#ifdef FILESYS
 		mapped_free (&filesys_bank);
 		#endif

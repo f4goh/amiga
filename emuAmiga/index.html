@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Émulateur Amiga SAE v2 (HTML/JS/CSS)</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <header class="topbar">
@@ -25,7 +25,12 @@
     </div>
   </header>
 
-  <main class="main-layout">
+  <nav class="main-tabs">
+    <button type="button" id="tabBtnEmulator" class="tab-btn active">Émulateur Amiga</button>
+    <button type="button" id="tabBtnExplorer" class="tab-btn">Explorateur ADF / HDF</button>
+  </nav>
+
+  <main class="main-layout" id="tabEmulator">
     <section class="screen-column">
       <div class="monitor-bezel" id="monitorBezel">
         <canvas id="amigaScreen" width="720" height="568"></canvas>
@@ -132,6 +137,13 @@
 
       <div class="panel">
         <h3>Disque Dur (.HDF)</h3>
+        <div class="row-field">
+          <label for="hdfPresetSelect">Disques DH0</label>
+          <select id="hdfPresetSelect" style="flex:1;">
+            <option value="">-- Choisir un disque dur (.HDF) --</option>
+          </select>
+          <button type="button" id="btnLoadHdfPreset" class="primary">Charger</button>
+        </div>
         <div class="file-status empty" id="hd0Status">Aucun disque dur (.HDF) chargé</div>
         <div class="row-field">
           <label for="hdfInput">Fichier HD:</label>
@@ -139,10 +151,11 @@
         </div>
         <div class="btn-group">
           <button type="button" id="btnBootHd" class="success" disabled>Démarrer sur HD</button>
+          <button type="button" id="btnSaveHd" class="primary" disabled>Sauver .HDF</button>
           <button type="button" id="btnEjectHd">Éjecter HD</button>
           <button type="button" id="btnHdConfig">Géométrie</button>
         </div>
-        <div class="hint">Active automatiquement le contrôleur IDE si nécessaire pour booter sur le disque dur.</div>
+        <div class="hint">Amiga 500 (Kickstart 1.3 via uaehf.device) et Amiga 600/1200/4000 (IDE Gayle).</div>
       </div>
 
       <div class="panel">
@@ -165,6 +178,58 @@
       </div>
     </aside>
   </main>
+
+  <section id="tabDiskExplorer" class="explorer-section" style="display:none;">
+    <div class="panel">
+      <div class="exp-header-row">
+        <div>
+          <h3>Explorateur &amp; Éditeur d'images Amiga (.ADF / .HDF)</h3>
+          <div id="expDiskInfo" class="exp-info">Aucune image chargée.</div>
+        </div>
+        <div class="exp-source-actions">
+          <label class="exp-file-label">
+            Ouvrir .ADF / .HDF : <input type="file" id="expFileInput" accept=".adf,.hdf" />
+          </label>
+          <button type="button" id="expFromDf0">Lire DF0:</button>
+          <button type="button" id="expFromDf1">Lire DF1:</button>
+          <button type="button" id="expFromHd0">Lire HD0:</button>
+          <button type="button" id="expBtnClose" class="danger" disabled>Fermer le disque</button>
+        </div>
+      </div>
+
+      <div class="exp-toolbar">
+        <button type="button" id="expBtnParent" disabled>⬆ Parent</button>
+        <div id="expBreadcrumbs" class="exp-breadcrumbs"></div>
+        <div class="exp-edit-actions">
+          <input type="file" id="expAddFilesInput" multiple style="display:none;" />
+          <button type="button" id="expBtnAddFiles" class="primary" disabled>+ Ajouter fichier(s)</button>
+          <button type="button" id="expBtnMkdir" disabled>+ Nouveau dossier</button>
+          <button type="button" id="expBtnExport" class="success" disabled>Sauvegarder / Exporter</button>
+          <button type="button" id="expBtnMountDf0" disabled>Monter dans DF0:</button>
+          <button type="button" id="expBtnMountHd0" disabled>Monter dans HD0:</button>
+        </div>
+      </div>
+
+      <div id="expStatus" class="exp-status">Glissez-déposez un fichier .ADF ou .HDF ici, ou utilisez les boutons ci-dessus.</div>
+
+      <div class="exp-table-wrap">
+        <table class="exp-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Type</th>
+              <th>Taille</th>
+              <th>Date Amiga</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="expFileList">
+            <tr><td colspan="5" class="exp-empty">Aucun fichier</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
   <!-- Modal Configuration complète SAE -->
   <div class="modal-backdrop" id="configModal">
@@ -669,13 +734,14 @@
   <script src="sae/config.js"></script>
   <script src="sae/roms.js"></script>
   <script src="sae/memory.js"></script>
-  <script src="sae/autoconf.js"></script>
-  <script src="sae/expansion.js"></script>
+  <script src="sae/autoconf.js?v=4"></script>
+  <script src="sae/expansion.js?v=4"></script>
   <script src="sae/events.js"></script>
   <script src="sae/gayle.js"></script>
   <script src="sae/ide.js"></script>
   <script src="sae/filesys.js"></script>
   <script src="sae/hardfile.js"></script>
+  <script src="sae/uaehf.js?v=4"></script>
   <script src="sae/dongle.js"></script>
   <script src="sae/input.js"></script>
   <script src="sae/serpar.js"></script>
@@ -690,16 +756,22 @@
   <script src="sae/rtc.js"></script>
   <script src="sae/m68k.js"></script>
   <script src="sae/cpu.js"></script>
-  <script src="sae/amiga.js"></script>
+  <script src="sae/amiga.js?v=4"></script>
 
   <!-- Catalogues et ROMs AROS embarqués (mode standalone file://) -->
   <script src="aros_roms.js"></script>
   <script src="catalog_jeux.js"></script>
   <script src="catalog_demos.js"></script>
+  <script src="catalog_hdf.js"></script>
+
+  <!-- Explorateur ADF / HDF (WebADF Explorer) -->
+  <script src="explorer/adf.js"></script>
+  <script src="explorer/hdf.js"></script>
+  <script src="explorer/disk_explorer.js"></script>
 
   <!-- Interface & Contrôleurs v2 -->
   <script src="gamepad.js"></script>
   <script src="config_ui.js"></script>
-  <script src="main.js"></script>
+  <script src="main.js?v=5"></script>
 </body>
 </html>
