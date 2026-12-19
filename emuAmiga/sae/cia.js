@@ -1526,6 +1526,28 @@ function SAEO_CIA() {
 		#endif*/
 	}
 
+	this.getArState = function() {
+		return {
+			ciaacra: ciaacra, ciaacrb: ciaacrb, ciaaimask: ciaaimask,
+			ciaala: ciaala, ciaalb: ciaalb,
+			ciabcra: ciabcra, ciabcrb: ciabcrb, ciabimask: ciabimask,
+			ciabla: ciabla, ciablb: ciablb,
+			ciabprb: ciabprb
+		};
+	};
+
+	this.setArState = function(s) {
+		if (!s) return;
+		ciaacra = s.ciaacra; ciaacrb = s.ciaacrb; ciaaimask = s.ciaaimask;
+		ciaala = s.ciaala; ciaalb = s.ciaalb;
+		ciabcra = s.ciabcra; ciabcrb = s.ciabcrb; ciabimask = s.ciabimask;
+		ciabla = s.ciabla; ciablb = s.ciablb;
+		ciabprb = s.ciabprb;
+		SAER.disk.select_set(ciabprb);
+		RethinkICRA();
+		RethinkICRB();
+	};
+
 	this.dump = function() { //dumpcia()
 		SAEF_log("cia.dump() A: CRA %02x CRB %02x ICR %02x IM %02x TA %04x (%04x) TB %04x (%04x)", ciaacra, ciaacrb, ciaaicr, ciaaimask, ciaata, ciaala, ciaatb, ciaalb);
 		SAEF_log("cia.dump() TOD %06x (%06x) ALARM %06x %c%c CYC=%08X", ciaatod, ciaatol, ciaaalarm, ciaatlatch ? "L" : " ", ciaatodon ? " " : "S", SAEV_Events_currcycle);

@@ -19,6 +19,7 @@
       <button type="button" id="btnStartStop" class="success">Démarrer</button>
       <button type="button" id="btnReset" class="danger" disabled>Reset</button>
       <button type="button" id="btnPause" disabled>Pause</button>
+      <button type="button" id="btnFreezeAR" class="warning" disabled title="Bouton poussoir Action Replay 5 (Touche PageUp)">Freeze AR5</button>
       <button type="button" id="btnFullscreen" disabled>Plein écran</button>
       <button type="button" id="btnConfig" class="primary">Config complète</button>
       <button type="button" id="btnCapture">Capture .PNG</button>
@@ -33,7 +34,7 @@
   <main class="main-layout" id="tabEmulator">
     <section class="screen-column">
       <div class="monitor-bezel" id="monitorBezel">
-        <canvas id="amigaScreen" width="720" height="568"></canvas>
+        <canvas id="amigaScreen" width="720" height="568" tabindex="0"></canvas>
         <div class="scanlines" id="scanlinesOverlay"></div>
       </div>
       <div class="status-bar">
@@ -156,6 +157,24 @@
           <button type="button" id="btnHdConfig">Géométrie</button>
         </div>
         <div class="hint">Amiga 500 (Kickstart 1.3 via uaehf.device) et Amiga 600/1200/4000 (IDE Gayle).</div>
+<<<<<<< Updated upstream
+=======
+      </div>
+
+      <div class="panel">
+        <h3>Cartouche Action Replay 5</h3>
+        <div class="row-field">
+          <label><input type="checkbox" id="arEnabled" checked /> Activer Action Replay 5 (ROM 256 Ko)</label>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="btnArFreezePanel" class="warning" disabled>Bouton Freeze (PageUp)</button>
+        </div>
+        <div class="row-field">
+          <label for="arRomFile">ROM perso :</label>
+          <input type="file" id="arRomFile" accept=".rom,.bin" />
+        </div>
+        <div class="hint" id="arRomStatus">ROM embarquée : ActionReplay5.2.1-DeMoN-v1.rom (256 Ko). Cliquez sur « Bouton Freeze » ou appuyez sur PageUp pour ouvrir le menu AR5.</div>
+>>>>>>> Stashed changes
       </div>
 
       <div class="panel">
@@ -743,23 +762,29 @@
   <script src="sae/hardfile.js"></script>
   <script src="sae/uaehf.js?v=4"></script>
   <script src="sae/dongle.js"></script>
-  <script src="sae/input.js"></script>
+  <script src="sae/input.js?v=2"></script>
   <script src="sae/serpar.js"></script>
-  <script src="sae/custom.js"></script>
+  <script src="sae/custom.js?v=3"></script>
   <script src="sae/blitter.js"></script>
-  <script src="sae/copper.js"></script>
+  <script src="sae/copper.js?v=2"></script>
   <script src="sae/playfield.js"></script>
   <script src="sae/video.js"></script>
   <script src="sae/audio.js"></script>
-  <script src="sae/cia.js"></script>
+  <script src="sae/cia.js?v=3"></script>
   <script src="sae/disk.js"></script>
   <script src="sae/rtc.js"></script>
+  <script src="sae/action_replay.js?v=18"></script>
   <script src="sae/m68k.js"></script>
   <script src="sae/cpu.js"></script>
+<<<<<<< Updated upstream
   <script src="sae/amiga.js?v=4"></script>
+=======
+  <script src="sae/amiga.js?v=5"></script>
+>>>>>>> Stashed changes
 
   <!-- Catalogues et ROMs AROS embarqués (mode standalone file://) -->
   <script src="aros_roms.js"></script>
+  <script src="ar5_rom.js"></script>
   <script src="catalog_jeux.js"></script>
   <script src="catalog_demos.js"></script>
   <script src="catalog_hdf.js"></script>
@@ -772,6 +797,10 @@
   <!-- Interface & Contrôleurs v2 -->
   <script src="gamepad.js"></script>
   <script src="config_ui.js"></script>
+<<<<<<< Updated upstream
   <script src="main.js?v=5"></script>
+=======
+  <script src="main.js?v=21"></script>
+>>>>>>> Stashed changes
 </body>
 </html>

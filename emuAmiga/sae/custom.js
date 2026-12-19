@@ -222,18 +222,17 @@ function SAEO_Custom() {
 
 	/*---------------------------------*/
 
-	/*
 	var irq_nmi = 0;
 	this.NMI_delayed = function() {
 		irq_nmi = 1;
-	}*/
+	}
 
 	this.intlev = function() {
 		var imask = (intreq_internal | SAER.cia.irqbits()) & intena_internal;
-		/*if (irq_nmi) {
+		if (irq_nmi) {
 			irq_nmi = 0;
 			return 7;
-		}*/
+		}
 		if (imask && (intena_internal & SAEC_Custom_INTF_INTEN)) { //0x4000)) {
 			if (imask & (0x4000 | 0x2000)) return 6;							// 13 14
 			if (imask & (0x1000 | 0x0800)) return 5;							// 11 12
@@ -387,17 +386,12 @@ function SAEO_Custom() {
 		addr &= 0x1FE;
 		value &= 0xffff;
 
-		/*#ifdef ACTION_REPLAY
-		#ifdef ACTION_REPLAY_COMMON
-		ar_custom[addr+0]=(uae_u8)(value>>8);
-		ar_custom[addr+1]=(uae_u8)(value);
-		#endif
-		#endif*/
-
+		if (SAER.actionReplay) value = SAER.actionReplay.filterCustomWrite(addr, value);
 		var write = writeMap[addr >> 1]; /* false for read-only and unused registers */
-		if (write)
+		if (write) {
 			write(value, hpos);
-		else {
+			if (SAER.actionReplay) SAER.actionReplay.snoopCustomWrite(addr, value);
+		} else {
 			/* writing to read-only register causes read access */
 			if (!noget) {
 				//SAEF_log("Custom.put16_real() %04x written", addr);

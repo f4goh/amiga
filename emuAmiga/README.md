@@ -11,7 +11,11 @@ Refonte complète et **100% standalone** de l'émulateur Amiga basé sur le mote
 - **ROM AROS intégrée** : Kickstart AROS (`aros-amiga-m68k-rom.bin` et `aros-amiga-m68k-ext.bin`) embarquée directement pour démarrer immédiatement hors ligne, avec possibilité de charger une ROM Kickstart personnalisée (`.rom`) dans **Config complète > ROM**.
 - **Catalogues embarqués (Combo Box)** :
   - **Jeux** (`catalog_jeux.js` généré depuis `../jeux/`) : `Gravity-Force` prêt à démarrer dans `DF0:`.
+<<<<<<< Updated upstream
   - **Démos** (`catalog_demos.js` généré depuis `../demos/`) : 13 démos prêtes à démarrer dans `DF0:`.
+=======
+  - **Démos** (`catalog_demos.js` généré depuis `../demos/`) : 11 démos prêtes à démarrer dans `DF0:`.
+>>>>>>> Stashed changes
 - **Disquettes personnelles (`DF0:` / `DF1:` / `DF2:` / `DF3:`)** : chargement de fichiers locaux `.adf`, `.adz`, `.dms`, `.ipf` via sélecteur de fichier ou **glisser-déposer** sur l'écran, éjection et sauvegarde des disquettes modifiées (`Sauver .ADF`).
 - **Démarrage sur Disque Dur (`.HDF`)** :
   - **Catalogue intégré (`Disques DH0`)** : `WB1.3.HDF` (Workbench 1.3 pour Amiga 500) sélectionnable directement via la combo box dans `catalog_hdf.js` (extensible pour de futurs `.HDF` Amiga 1200), ainsi que le chargement de fichiers `.hdf`, `.img`, `.vhd` personnels.
@@ -25,6 +29,9 @@ Refonte complète et **100% standalone** de l'émulateur Amiga basé sur le mote
   - Détection automatique des manettes et joysticks USB branchés.
   - Sélection du port Amiga (**Port 2 Joystick** ou **Port 1 Souris/Joy**).
   - Support du stick analogique, du D-Pad et apprentissage bouton par bouton (`Haut`, `Bas`, `Gauche`, `Droite`, `Fire 1`, `Fire 2`, `Fire 3`) sauvegardé dans `localStorage`.
+- **Cartouche Action Replay 5 (DeMoN v1 / AR MKIII)** :
+  - ROM embarquée `ActionReplay5.2.1-DeMoN-v1.rom` (256 Ko mappés en `$400000–$43FFFF` + 1 Mo de RAM cartouche en `$440000–$53FFFF` et shadowing des registres Custom en `$4FF000`), avec possibilité de charger une ROM `.rom`/`.bin` personnalisée.
+  - **Bouton poussoir Freeze** : bouton **Freeze AR5** dans la barre supérieure, **Bouton Freeze (`PageUp`)** dans le panneau *Cartouche Action Replay 5*, ou touche clavier **`PageUp`** pour déclencher le NMI (Level 7) et ouvrir le moniteur/menu Action Replay 5 (voir le tutoriel et la synthèse des commandes dans [`readme_AR5.md`](readme_AR5.md)).
 
 ---
 
@@ -47,6 +54,7 @@ Refonte complète et **100% standalone** de l'émulateur Amiga basé sur le mote
 | [`config_ui.js`](config_ui.js) | Gestionnaire complet de la configuration matérielle et logicielle SAE |
 | [`gamepad.js`](gamepad.js) | Gestionnaire Joystick / Manette USB (Gamepad API + apprentissage des boutons) |
 | [`aros_roms.js`](aros_roms.js) | ROMs Kickstart & Extended AROS embarquées pour le mode standalone |
+| [`ar5_rom.js`](ar5_rom.js) | ROM `ActionReplay5.2.1-DeMoN-v1.rom` (256 Ko) embarquée pour le mode standalone |
 | [`catalog_jeux.js`](catalog_jeux.js) | Catalogue embarqué des images `.adf` du dossier `../jeux/` |
 | [`catalog_demos.js`](catalog_demos.js) | Catalogue embarqué des images `.adf` du dossier `../demos/` |
 | [`catalog_hdf.js`](catalog_hdf.js) | Catalogue embarqué des images disque dur `.hdf` (`WB1.3.HDF`) |
@@ -61,3 +69,4 @@ Refonte complète et **100% standalone** de l'émulateur Amiga basé sur le mote
 - **Amiga Gauche (`Left Amiga`)** : touche **Windows / Super Gauche** (`MetaLeft`)
 - **Amiga Droite (`Right Amiga`)** : touche **Windows / Super Droite** (`MetaRight`)
 - **Reset Amiga (`Ctrl + A + A`)** : `Ctrl + Super Gauche + Super Droite`, ou plus simplement via le bouton **Reset** en haut de l'interface (recommandé sous Linux/Windows où la touche `Super` est souvent interceptée par le système).
+- **Bouton poussoir Action Replay 5** : touche **`PageUp`** (ou boutons **Freeze AR5** / **Bouton Freeze**).

@@ -542,6 +542,10 @@ function SAEO_Memory() {
 
 	function chipmem_get32(addr) {
 		addr = (addr & chipmem_bank.mask) >>> 0;
+		if (addr === 0x7c && SAER.actionReplay) {
+			var arVec = SAER.actionReplay.consumeNmiVector();
+			if (arVec) return arVec;
+		}
 		//var m = (uae_u32 *)(chipmem_bank.baseaddr + addr); return do_get_mem_long (m);
 		return ((chipmem_bank.baseaddr[addr] << 24) | (chipmem_bank.baseaddr[addr+1] << 16) | (chipmem_bank.baseaddr[addr+2] << 8) | chipmem_bank.baseaddr[addr+3]) >>> 0;
 	}
@@ -2150,14 +2154,8 @@ function SAEO_Memory() {
 
 		//cpuboard_reset();
 
-		/*#ifdef ACTION_REPLAY
-		action_replay_unload (0);
-		action_replay_load ();
-		action_replay_init (1);
-		#ifdef ACTION_REPLAY_HRTMON
-		hrtmon_load();
-		#endif
-		#endif*/
+		if (SAER.actionReplay)
+			SAER.actionReplay.reset(true);
 	}
 
 	this.cleanup = function() { //memory_cleanup()
@@ -2395,27 +2393,8 @@ function SAEO_Memory() {
 			}
 		}
 
-		/*#ifdef ARCADIA
-		if (is_arcadia_rom (currprefs.romextfile) == ARCADIA_BIOS) {
-			if (_tcscmp (currprefs.romextfile, changed_prefs.romextfile) != 0)
-				memcpy (currprefs.romextfile, changed_prefs.romextfile, sizeof currprefs.romextfile);
-			if (_tcscmp (currprefs.cartfile, changed_prefs.cartfile) != 0)
-				memcpy (currprefs.cartfile, changed_prefs.cartfile, sizeof currprefs.cartfile);
-			arcadia_unmap ();
-			is_arcadia_rom (currprefs.romextfile);
-			is_arcadia_rom (currprefs.cartfile);
-			arcadia_map_banks ();
-		}
-		#endif
-		#ifdef ACTION_REPLAY
-		#ifdef ARCADIA
-		if (!arcadia_bios) {
-		#endif
-			action_replay_memory_reset ();
-		#ifdef ARCADIA
-		}
-		#endif
-		#endif*/
+		if (SAER.actionReplay)
+			SAER.actionReplay.mapBanks(map_banks);
 
 		for (var i = 0; i < 2; i++) {
 			var ptr = SAEV_config.memory.custom[i];

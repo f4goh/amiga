@@ -241,6 +241,43 @@
         if (typeof SAER !== 'undefined' && SAER.audio && SAER.audio.setVolume) {
           SAER.audio.setVolume(app.volume);
         }
+        if (!hasHD && typeof SAER !== 'undefined' && SAER.actionReplay && SAER.actionReplay.isEnabled() && !SAER.actionReplay.isInitialized()) {
+          setTimeout(function () {
+            if (!app.running || !SAER.actionReplay || !SAER.actionReplay.isEnabled() || SAER.actionReplay.isInitialized()) return;
+            SAER.actionReplay.triggerFreeze();
+            var arWaitTries = 0;
+            var arWaitTimer = setInterval(function () {
+              arWaitTries++;
+              if (!app.running || arWaitTries > 35) { clearInterval(arWaitTimer); return; }
+              if (typeof SAER_Memory_get32 === 'function' && (SAER_Memory_get32(0x68) >>> 0) === 0x400080) {
+                clearInterval(arWaitTimer);
+                if (!SAER.input || !SAER.input.keyboard) return;
+                if (SAER.input.keyboard.setCaptured) SAER.input.keyboard.setCaptured(true);
+                SAER.input.keyboard.keyPress({ code: 'KeyX', preventDefault: function () {} }, true);
+                setTimeout(function () {
+                  if (app.running && SAER.input && SAER.input.keyboard) {
+                    SAER.input.keyboard.keyPress({ code: 'KeyX', preventDefault: function () {} }, false);
+                    setTimeout(function () {
+                      if (app.running && SAER.input && SAER.input.keyboard) {
+                        SAER.input.keyboard.keyPress({ code: 'Enter', preventDefault: function () {} }, true);
+                        setTimeout(function () {
+                          if (app.running && SAER.input && SAER.input.keyboard) {
+                            SAER.input.keyboard.keyPress({ code: 'Enter', preventDefault: function () {} }, false);
+                            setTimeout(function () {
+                              if (app.running && app.cfg.floppy.drive[0].file.size > 0) {
+                                app.sae.reset(false, false);
+                              }
+                            }, 350);
+                          }
+                        }, 80);
+                      }
+                    }, 120);
+                  }
+                }, 80);
+              }
+            }, 200);
+          }, 1200);
+        }
       }
       syncMainUI();
     });
@@ -278,7 +315,9 @@
     }
 
     if (app.running) {
-      app.sae.insert(unit);
+      setTimeout(function () {
+        if (app.running) app.sae.insert(unit);
+      }, 150);
     } else if (autoBoot) {
       app.startEmulation();
     }
@@ -446,6 +485,9 @@
       btnPause.textContent = app.paused ? 'Reprendre' : 'Pause';
     }
     if (btnFull) btnFull.disabled = !app.running;
+    var arReady = (typeof SAER !== 'undefined' && SAER.actionReplay && SAER.actionReplay.isEnabled());
+    if (el('btnFreezeAR')) el('btnFreezeAR').disabled = !app.running || !arReady;
+    if (el('btnArFreezePanel')) el('btnArFreezePanel').disabled = !app.running || !arReady;
 
     var quickModel = el('quickModel');
     if (quickModel) quickModel.value = String(app.selectedModel);
@@ -773,6 +815,72 @@
       window.initDiskExplorer(app);
     }
 
+<<<<<<< Updated upstream
+=======
+    // Cartouche Action Replay 5 (DeMoN v1 / AR3)
+    function initActionReplay() {
+      if (typeof SAER === 'undefined' || !SAER.actionReplay) return;
+      if (typeof window.AR5_ROM_B64 === 'string' && window.AR5_ROM_B64.length > 0) {
+        var bin = atob(window.AR5_ROM_B64);
+        var u8 = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        SAER.actionReplay.setRom(u8);
+      }
+      var chk = el('arEnabled');
+      SAER.actionReplay.setEnabled(chk ? chk.checked : true);
+
+      if (chk) {
+        chk.addEventListener('change', function () {
+          SAER.actionReplay.setEnabled(this.checked);
+          syncMainUI();
+          if (app.running) app.restartEmulation();
+        });
+      }
+
+      function triggerArFreeze() {
+        if (!app.running || !SAER.actionReplay || !SAER.actionReplay.isEnabled()) return;
+        if (app.paused) app.sae.pause(false);
+        SAER.actionReplay.triggerFreeze();
+        setTimeout(function () {
+          if (el('amigaScreen')) el('amigaScreen').focus();
+          if (SAER.input && SAER.input.keyboard && SAER.input.keyboard.setCaptured) {
+            SAER.input.keyboard.setCaptured(true);
+          }
+        }, 50);
+      }
+
+      if (el('btnFreezeAR')) el('btnFreezeAR').addEventListener('click', function () { this.blur(); triggerArFreeze(); });
+      if (el('btnArFreezePanel')) el('btnArFreezePanel').addEventListener('click', function () { this.blur(); triggerArFreeze(); });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'PageUp' && app.running && SAER.actionReplay && SAER.actionReplay.isEnabled()) {
+          e.preventDefault();
+          triggerArFreeze();
+        }
+      });
+
+      if (el('arRomFile')) {
+        el('arRomFile').addEventListener('change', function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          var r = new FileReader();
+          r.onload = function (ev) {
+            var u8 = new Uint8Array(ev.target.result);
+            if (SAER.actionReplay.setRom(u8)) {
+              if (el('arRomStatus')) el('arRomStatus').textContent = 'ROM chargée : ' + f.name + ' (' + u8.length + ' o).';
+              if (app.running) app.restartEmulation();
+            } else {
+              alert('ROM Action Replay invalide (taille minimum 64 Ko).');
+            }
+          };
+          r.readAsArrayBuffer(f);
+          e.target.value = '';
+        });
+      }
+    }
+    initActionReplay();
+
+>>>>>>> Stashed changes
     syncMainUI();
   }
 

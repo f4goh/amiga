@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>newGFX — Amiga Graphic Studio (Quantification OkLab → Bitplanes → Copper)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">newGFX</span>
+      <div>
+        <div class="brand-title">Amiga Graphic Studio v2 (Image → RGB4 → Bitplanes → Copper)</div>
+        <div class="brand-sub">Quantification perceptuelle (OkLab/k-means/Wu) · Tramage · Bitplanes Planar/Interleaved · COLOR00 = $000 noir</div>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <label class="btn primary file-btn">
+        Ouvrir Image
+        <input type="file" id="imageFileInput" accept="image/*" hidden />
+      </label>
+      <button type="button" id="btnSampleTest" class="btn">Image Test</button>
+      <button type="button" id="btnExportRaw" class="btn success" disabled>Export .RAW</button>
+      <button type="button" id="btnExportPal" class="btn" disabled>Export .PAL</button>
+      <button type="button" id="btnExportCop" class="btn" disabled>Export .COP</button>
+      <button type="button" id="btnExportAsm" class="btn primary" disabled>Export .S (ASM)</button>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <!-- Colonne Gauche : Paramètres -->
+    <aside class="panel controls-col">
+      <section class="ctrl-group">
+        <h3>1. Format &amp; Cadrage Amiga</h3>
+        <label class="field">
+          <span>Résolution cible</span>
+          <select id="resPreset">
+            <option value="orig">Originale (alignée 8 px)</option>
+            <option value="320x256" selected>OCS LoRes 320×256</option>
+            <option value="320x200">OCS LoRes NTSC 320×200</option>
+            <option value="640x256">OCS HiRes 640×256</option>
+            <option value="custom">Personnalisée</option>
+          </select>
+        </label>
+        <div class="field-row" id="customResRow" style="display:none;">
+          <label class="field"><span>L</span><input type="number" id="customW" min="16" max="1024" step="8" value="320" /></label>
+          <label class="field"><span>H</span><input type="number" id="customH" min="16" max="1024" value="256" /></label>
+        </div>
+        <label class="field">
+          <span>Cadrage</span>
+          <select id="fitMode">
+            <option value="contain" selected>Entier (bandes noires COLOR00)</option>
+            <option value="cover">Remplir (recadré)</option>
+            <option value="stretch">Étirer</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Mode Bitplanes</span>
+          <select id="depthMode">
+            <option value="1">1 bitplane (2 couleurs)</option>
+            <option value="2">2 bitplanes (4 couleurs)</option>
+            <option value="3">3 bitplanes (8 couleurs)</option>
+            <option value="4">4 bitplanes (16 couleurs)</option>
+            <option value="5" selected>5 bitplanes (32 couleurs)</option>
+            <option value="6">6 bitplanes EHB (64 couleurs)</option>
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="interleavedCheck" />
+          <span>RAW Interleaved (entrelacé par ligne)</span>
+        </label>
+      </section>
+
+      <section class="ctrl-group">
+        <h3>2. Quantification &amp; Couleurs</h3>
+        <label class="field">
+          <span>Algorithme palette</span>
+          <select id="quantizerSelect">
+            <option value="kmeans" selected>k-means perceptuel</option>
+            <option value="wu">Wu (variance min.)</option>
+            <option value="mediancut">Median Cut</option>
+            <option value="octree">Octree</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Espace de couleur</span>
+          <select id="spaceSelect">
+            <option value="oklab" selected>OkLab (perceptuel)</option>
+            <option value="lab">CIELAB</option>
+            <option value="yuv">YUV</option>
+            <option value="rgb">RGB linéaire</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Poids chroma (<b id="chromaVal">1.00</b>)</span>
+          <input type="range" id="chromaWeight" min="0.4" max="2.0" step="0.05" value="1.0" />
+        </label>
+      </section>
+
+      <section class="ctrl-group">
+        <h3>3. Tramage (Dithering)</h3>
+        <label class="field">
+          <span>Méthode</span>
+          <select id="ditherSelect">
+            <option value="none">Aucun (aplat net)</option>
+            <option value="floyd" selected>Floyd-Steinberg</option>
+            <option value="jarvis">Jarvis-Judice-Ninke</option>
+            <option value="stucki">Stucki</option>
+            <option value="atkinson">Atkinson</option>
+            <option value="sierralite">Sierra Lite</option>
+            <option value="bayer4">Bayer 4×4 (ordonné)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Force tramage (<b id="ditherStrVal">85%</b>)</span>
+          <input type="range" id="ditherStrength" min="0" max="1.2" step="0.05" value="0.85" />
+        </label>
+        <label class="check">
+          <input type="checkbox" id="serpentineCheck" checked />
+          <span>Balayage serpentin</span>
+        </label>
+      </section>
+
+      <section class="ctrl-group">
+        <h3>4. Ajustements Image</h3>
+        <label class="check">
+          <input type="checkbox" id="autoLevelsCheck" />
+          <span>Étaler l'histogramme (Auto-levels)</span>
+        </label>
+        <label class="field">
+          <span>Exposition (<b id="expVal">0.00</b> EV)</span>
+          <input type="range" id="adjExposure" min="-1.5" max="1.5" step="0.05" value="0" />
+        </label>
+        <label class="field">
+          <span>Gamma (<b id="gammaVal">1.00</b>)</span>
+          <input type="range" id="adjGamma" min="0.5" max="2.0" step="0.05" value="1" />
+        </label>
+        <label class="field">
+          <span>Contraste (<b id="contrastVal">0.00</b>)</span>
+          <input type="range" id="adjContrast" min="-0.6" max="0.6" step="0.05" value="0" />
+        </label>
+        <label class="field">
+          <span>Saturation (<b id="satVal">1.00</b>)</span>
+          <input type="range" id="adjSaturation" min="0" max="2" step="0.05" value="1" />
+        </label>
+        <label class="field">
+          <span>Netteté (<b id="sharpVal">0.20</b>)</span>
+          <input type="range" id="adjSharpen" min="0" max="1.5" step="0.05" value="0.2" />
+        </label>
+        <button type="button" id="btnResetAdj" class="btn">Réinitialiser réglages</button>
+      </section>
+    </aside>
+
+    <!-- Colonne Centrale : Aperçus + Bitplanes -->
+    <section class="center-col">
+      <div class="panel previews-panel">
+        <div class="preview-header">
+          <div class="info-badges">
+            <span>Résolution : <b id="infoRes">---</b></span>
+            <span>Bitplanes : <b id="infoPlanes">5</b></span>
+            <span>Couleurs : <b id="infoColors">32</b></span>
+            <span>Taille RAW : <b id="infoRawSize">---</b></span>
+          </div>
+          <div class="zoom-controls">
+            <label>Zoom :
+              <select id="zoomSelect">
+                <option value="1">1× (320px)</option>
+                <option value="2" selected>2× (640px)</option>
+                <option value="3">3×</option>
+                <option value="4">4×</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="gridCheck" /> Grille</label>
+          </div>
+        </div>
+
+        <div class="canvas-pair" id="dropZone">
+          <div class="canvas-card">
+            <h4>Source (recadrée &amp; ajustée)</h4>
+            <div class="canvas-wrap"><canvas id="originalCanvas" width="320" height="256"></canvas></div>
+          </div>
+          <div class="canvas-card">
+            <h4>Aperçu Amiga RGB4 (COLOR00 = Noir)</h4>
+            <div class="canvas-wrap"><canvas id="amigaCanvas" width="320" height="256"></canvas></div>
+          </div>
+        </div>
+        <div class="hint">Astuce : glissez-déposez une image (PNG, JPG, WebP, BMP) ou collez-la (`Ctrl+V`) directement ici.</div>
+      </div>
+
+      <div class="panel bitplanes-panel">
+        <h3>Bitplanes individuels (Plan 0 → Plan 5)</h3>
+        <div class="planes-grid" id="planesGrid">
+          <div class="plane-card"><span>Plane 0</span><canvas id="plane0Canvas"></canvas></div>
+          <div class="plane-card"><span>Plane 1</span><canvas id="plane1Canvas"></canvas></div>
+          <div class="plane-card"><span>Plane 2</span><canvas id="plane2Canvas"></canvas></div>
+          <div class="plane-card"><span>Plane 3</span><canvas id="plane3Canvas"></canvas></div>
+          <div class="plane-card"><span>Plane 4</span><canvas id="plane4Canvas"></canvas></div>
+          <div class="plane-card"><span>Plane 5</span><canvas id="plane5Canvas"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Colonne Droite : Palette RGB4 & Copperlist -->
+    <aside class="panel right-col">
+      <div class="pal-section">
+        <h3>Palette Amiga RGB4</h3>
+        <div class="hint">COLOR00 est toujours verrouillé en noir (<code>$000</code>). Cliquez sur une couleur 1..31 pour l'éditer.</div>
+        <div id="paletteGrid" class="palette-grid"></div>
+        <div class="color-editor" id="colorEditor">
+          <span id="editColorLabel">COLOR00 ($000) — Verrouillé Noir</span>
+          <div class="rgb4-inputs">
+            <label>R <input type="number" id="editR" min="0" max="15" value="0" disabled /></label>
+            <label>G <input type="number" id="editG" min="0" max="15" value="0" disabled /></label>
+            <label>B <input type="number" id="editB" min="0" max="15" value="0" disabled /></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="copper-section">
+        <div class="copper-head">
+          <h3>Copperlist générée</h3>
+          <button type="button" id="btnCopyCopper" class="btn">Copier</button>
+        </div>
+        <div class="copper-opts">
+          <label class="check"><input type="checkbox" id="copperRegsCheck" checked /> Inclure registres (DIW/DDF/BPLCON0)</label>
+          <select id="copperFormatSelect">
+            <option value="asm" selected>ASM (dc.w $0180,$000)</option>
+            <option value="cmove">Constantes (COLOR00 = $000)</option>
+          </select>
+        </div>
+        <textarea id="copperPreview" class="copper-preview" readonly></textarea>
+      </div>
+    </aside>
+  </main>
+
+  <script src="quantize.js"></script>
+  <script src="bitplanes.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

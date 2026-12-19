@@ -247,6 +247,10 @@ function SAEO_Joystick(port) {
 		requestID = null;
 	};
 
+	this.setCaptured = function(flag) {
+		captured = !!flag;
+	};
+
 	this.setup = function() {
 		if (SAEV_config.ports[prt].type == SAEC_Config_Ports_Type_Joy) {
 			var dev = SAEV_config.ports[prt].device;
@@ -668,6 +672,10 @@ function SAEO_Keyboard() {
 	/*function fullscreenchange(e) {
 		SAEF_log("fullscreenchange()");
 	}*/
+
+	this.setCaptured = function(flag) {
+		captured = !!flag;
+	};
 
 	this.setup = function() {
 		if (SAEV_config.keyboard.enabled) {
@@ -1165,6 +1173,9 @@ function SAEO_Keyboard() {
 
 	this.keyPress = function(e, down) {
 		newHandleKey(e, down);
+	};
+	this.setCaptured = function(flag) {
+		captured = !!flag;
 	};
 }
 
@@ -1904,6 +1915,10 @@ function SAEO_Input() {
 	};
 
 	/*---------------------------------*/
+
+	this.setCaptured = function(flag) {
+		captured = !!flag;
+	};
 
 	this.setup = function() {
 		var err;

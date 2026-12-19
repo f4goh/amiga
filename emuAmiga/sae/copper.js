@@ -603,6 +603,7 @@ function SAEO_Copper() {
 	this.COP2LCL = function(v) {
 		cop2lc = ((cop2lc & 0xffff0000) | (v & 0xfffe)) >>> 0;
 	}
+	this.getCop1lc = function() { return cop1lc; };
 
 	// vblank = copper starts at hpos=2
 	// normal COPJMP write: takes 2 more cycles
