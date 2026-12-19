@@ -815,8 +815,6 @@
       window.initDiskExplorer(app);
     }
 
-<<<<<<< Updated upstream
-=======
     // Cartouche Action Replay 5 (DeMoN v1 / AR3)
     function initActionReplay() {
       if (typeof SAER === 'undefined' || !SAER.actionReplay) return;
@@ -880,7 +878,6 @@
     }
     initActionReplay();
 
->>>>>>> Stashed changes
     syncMainUI();
   }
 

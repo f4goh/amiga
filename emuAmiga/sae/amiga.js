@@ -361,10 +361,7 @@ function ScriptedAmigaEmulator() {
 	this.gui = new SAEO_GUI();
 	this.hardfile = new SAEO_Hardfile();
 	this.uaehf = (typeof SAEO_UaeHf === "function") ? new SAEO_UaeHf() : null;
-<<<<<<< Updated upstream
-=======
 	this.actionReplay = (typeof SAEO_ActionReplay === "function") ? new SAEO_ActionReplay() : null;
->>>>>>> Stashed changes
 	this.ide = new SAEO_IDE();
 	this.input = new SAEO_Input();
 	this.m68k = new SAEO_M68K();
